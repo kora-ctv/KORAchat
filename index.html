@@ -1,0 +1,1132 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KORA Chat — Connect & Share</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Supabase JS v2 -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+          colors: {
+            kora: { indigo: '#6366f1', purple: '#a855f7', coral: '#fb7185' }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .kora-gradient { background: linear-gradient(135deg, #6366f1 0%, #a855f7 50%, #fb7185 100%); }
+    .kora-gradient-text {
+      background: linear-gradient(135deg, #6366f1 0%, #a855f7 50%, #fb7185 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+    }
+    .story-ring { background: linear-gradient(135deg, #6366f1 0%, #a855f7 45%, #fb7185 100%); padding: 2.5px; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+    .animate-fade-in { animation: fadeIn 0.24s ease-out forwards; }
+    @keyframes floatUp {
+      0% { transform: translateY(0) scale(0.8); opacity: 1; }
+      100% { transform: translateY(-130px) scale(1.4); opacity: 0; }
+    }
+    .animate-float-up { animation: floatUp 1.3s ease-out forwards; }
+    @keyframes radar {
+      0% { transform: scale(0.6); opacity: 0.7; }
+      100% { transform: scale(2.2); opacity: 0; }
+    }
+    .animate-radar { animation: radar 1.6s ease-out infinite; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-[#09090b] dark:text-slate-100 font-sans antialiased transition-colors duration-200">
+
+  <!-- ==================== AUTH GATE OVERLAY ==================== -->
+  <div id="auth-screen" class="hidden fixed inset-0 z-50 bg-slate-50 dark:bg-[#09090b] flex items-center justify-center p-4 overflow-y-auto">
+    <div class="w-full max-w-md bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-3xl p-6 sm:p-8 shadow-2xl animate-fade-in my-auto">
+      <div class="flex flex-col items-center text-center mb-6">
+        <div class="w-14 h-14 rounded-2xl kora-gradient flex items-center justify-center shadow-lg shadow-purple-500/30 mb-3">
+          <i data-lucide="message-circle-heart" class="w-7 h-7 text-white"></i>
+        </div>
+        <h1 class="text-2xl font-extrabold tracking-tight kora-gradient-text">KORA Chat</h1>
+        <p class="text-xs text-slate-500 dark:text-zinc-400 mt-1">Sign in to share moments, chat live & meet new people</p>
+      </div>
+
+      <!-- Mode Tabs -->
+      <div class="grid grid-cols-2 gap-1 p-1 bg-slate-100 dark:bg-zinc-800 rounded-2xl mb-5">
+        <button type="button" id="tab-login" onclick="switchAuthTab('login')" class="py-2 rounded-xl text-xs font-bold transition bg-white dark:bg-zinc-900 shadow-sm text-purple-600 dark:text-purple-400">Log In</button>
+        <button type="button" id="tab-signup" onclick="switchAuthTab('signup')" class="py-2 rounded-xl text-xs font-bold transition text-slate-500 dark:text-zinc-400">Sign Up</button>
+      </div>
+
+      <!-- Auth Status Banner -->
+      <div id="auth-message" class="hidden mb-4 px-3.5 py-2.5 rounded-xl text-xs font-medium"></div>
+
+      <!-- Log In Form -->
+      <form id="login-form" onsubmit="handleLogin(event)" class="space-y-3.5">
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 dark:text-zinc-400 mb-1">Email</label>
+          <input id="login-email" type="email" required placeholder="you@example.com" class="w-full rounded-xl bg-slate-100 dark:bg-zinc-800 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 dark:text-zinc-400 mb-1">Password</label>
+          <input id="login-password" type="password" required placeholder="••••••••" class="w-full rounded-xl bg-slate-100 dark:bg-zinc-800 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500" />
+        </div>
+        <button id="login-btn" type="submit" class="w-full py-3 rounded-xl kora-gradient text-white font-semibold text-sm shadow-lg shadow-purple-500/25 hover:opacity-95 transition">
+          Log In to KORA
+        </button>
+      </form>
+
+      <!-- Sign Up Form -->
+      <form id="signup-form" onsubmit="handleSignup(event)" class="hidden space-y-3.5">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-500 dark:text-zinc-400 mb-1">Full Name</label>
+            <input id="signup-fullname" type="text" required placeholder="Maya Lin" class="w-full rounded-xl bg-slate-100 dark:bg-zinc-800 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-500 dark:text-zinc-400 mb-1">Username</label>
+            <input id="signup-username" type="text" required placeholder="mayalin" class="w-full rounded-xl bg-slate-100 dark:bg-zinc-800 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 dark:text-zinc-400 mb-1">Email</label>
+          <input id="signup-email" type="email" required placeholder="you@example.com" class="w-full rounded-xl bg-slate-100 dark:bg-zinc-800 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 dark:text-zinc-400 mb-1">Password</label>
+          <input id="signup-password" type="password" required minlength="6" placeholder="At least 6 characters" class="w-full rounded-xl bg-slate-100 dark:bg-zinc-800 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500" />
+        </div>
+        <button id="signup-btn" type="submit" class="w-full py-3 rounded-xl kora-gradient text-white font-semibold text-sm shadow-lg shadow-purple-500/25 hover:opacity-95 transition">
+          Create Account
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== APP SHELL ==================== -->
+  <div id="app-shell" class="hidden min-h-screen flex flex-col md:flex-row">
+    <!-- DESKTOP LEFT SIDEBAR -->
+    <aside class="hidden md:flex flex-col justify-between fixed top-0 left-0 h-screen w-20 lg:w-64 border-r border-slate-200 dark:border-zinc-800/80 bg-white/90 dark:bg-[#09090b]/90 backdrop-blur-xl px-3 lg:px-5 py-6 z-40">
+      <div>
+        <button onclick="navigate('home')" class="flex items-center gap-3 px-2 mb-8 group w-full text-left">
+          <div class="w-10 h-10 rounded-2xl kora-gradient flex items-center justify-center shadow-lg shadow-purple-500/25 shrink-0 group-hover:scale-105 transition-transform">
+            <i data-lucide="message-circle-heart" class="w-5 h-5 text-white"></i>
+          </div>
+          <div class="hidden lg:flex flex-col">
+            <span class="text-xl font-extrabold tracking-tight leading-none kora-gradient-text">KORA Chat</span>
+            <span class="text-[11px] font-medium text-slate-400 dark:text-zinc-500 mt-0.5">Live Social</span>
+          </div>
+        </button>
+        <nav id="desktop-nav" class="space-y-1.5"></nav>
+      </div>
+
+      <div class="space-y-2 pt-4 border-t border-slate-200/80 dark:border-zinc-800/80">
+        <button onclick="toggleTheme()" class="w-full flex items-center justify-center lg:justify-start gap-3.5 px-3 py-2.5 rounded-xl text-slate-600 dark:text-zinc-300 hover:bg-slate-100 dark:hover:bg-zinc-900 transition">
+          <i id="theme-icon-desktop" data-lucide="sun" class="w-5 h-5 text-amber-400"></i>
+          <span id="theme-label-desktop" class="hidden lg:inline text-sm font-medium">Light Mode</span>
+        </button>
+        <button onclick="handleLogout()" class="w-full flex items-center justify-center lg:justify-start gap-3.5 px-3 py-2.5 rounded-xl text-rose-500 hover:bg-rose-500/10 transition">
+          <i data-lucide="log-out" class="w-5 h-5"></i>
+          <span class="hidden lg:inline text-sm font-medium">Log Out</span>
+        </button>
+        <button onclick="navigate('profile')" class="w-full flex items-center justify-center lg:justify-start gap-3 px-2.5 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-zinc-900 transition">
+          <img id="sidebar-avatar" src="" alt="Me" class="w-8 h-8 rounded-full object-cover ring-2 ring-purple-500/40 shrink-0" />
+          <div class="hidden lg:flex flex-col text-left min-w-0">
+            <span id="sidebar-name" class="text-sm font-semibold truncate"></span>
+            <span id="sidebar-handle" class="text-xs text-slate-500 dark:text-zinc-400 truncate"></span>
+          </div>
+        </button>
+      </div>
+    </aside>
+
+    <!-- MOBILE TOP HEADER -->
+    <header class="md:hidden sticky top-0 z-30 flex items-center justify-between px-4 py-3 bg-white/85 dark:bg-[#09090b]/85 backdrop-blur-xl border-b border-slate-200 dark:border-zinc-800/80">
+      <button onclick="navigate('home')" class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-xl kora-gradient flex items-center justify-center shadow-md">
+          <i data-lucide="message-circle-heart" class="w-4 h-4 text-white"></i>
+        </div>
+        <span class="text-lg font-extrabold tracking-tight kora-gradient-text">KORA Chat</span>
+      </button>
+      <div class="flex items-center gap-1.5">
+        <button onclick="toggleTheme()" class="w-9 h-9 rounded-full flex items-center justify-center hover:bg-slate-100 dark:hover:bg-zinc-900" aria-label="Toggle Theme">
+          <i id="theme-icon-mobile" data-lucide="sun" class="w-5 h-5 text-amber-400"></i>
+        </button>
+        <button onclick="navigate('notifications')" class="w-9 h-9 rounded-full flex items-center justify-center hover:bg-slate-100 dark:hover:bg-zinc-900" aria-label="Notifications">
+          <i data-lucide="bell" class="w-5 h-5"></i>
+        </button>
+        <button onclick="handleLogout()" class="w-9 h-9 rounded-full flex items-center justify-center text-rose-500 hover:bg-rose-500/10" aria-label="Logout">
+          <i data-lucide="log-out" class="w-5 h-5"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- MAIN CONTENT -->
+    <main class="flex-1 md:ml-20 lg:ml-64 pb-20 md:pb-8 min-h-screen">
+      <div id="app-view" class="w-full max-w-6xl mx-auto px-3 sm:px-6 py-4 md:py-7"></div>
+    </main>
+
+    <!-- MOBILE BOTTOM NAV -->
+    <nav id="mobile-nav" class="md:hidden fixed bottom-0 left-0 right-0 z-40 flex items-center justify-around bg-white/95 dark:bg-[#09090b]/95 backdrop-blur-xl border-t border-slate-200 dark:border-zinc-800/80 py-2 px-2"></nav>
+  </div>
+
+  <!-- ==================== CREATE POST MODAL ==================== -->
+  <div id="create-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-lg bg-white dark:bg-zinc-900 rounded-3xl border border-slate-200 dark:border-zinc-800 shadow-2xl overflow-hidden animate-fade-in max-h-[90vh] flex flex-col">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-slate-200 dark:border-zinc-800">
+        <h2 class="text-base font-bold">Create New Post</h2>
+        <button onclick="closeCreateModal()" class="w-8 h-8 rounded-full hover:bg-slate-100 dark:hover:bg-zinc-800 flex items-center justify-center">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form onsubmit="handleCreatePost(event)" class="p-5 space-y-4 overflow-y-auto">
+        <div class="relative rounded-2xl overflow-hidden bg-slate-100 dark:bg-zinc-800 aspect-[4/3] border border-dashed border-slate-300 dark:border-zinc-700 flex items-center justify-center">
+          <img id="create-preview-img" src="https://placehold.co/800x600/18181b/a855f7?text=Select+a+Photo" alt="Preview" class="w-full h-full object-cover" />
+          <label class="absolute bottom-3 right-3 cursor-pointer bg-black/70 hover:bg-black/85 text-white text-xs font-medium px-3.5 py-2 rounded-full backdrop-blur-md flex items-center gap-1.5">
+            <i data-lucide="upload" class="w-3.5 h-3.5"></i> Upload File
+            <input id="create-file-input" type="file" accept="image/*" class="hidden" onchange="handleCreateFileChange(event)" />
+          </label>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 dark:text-zinc-400 mb-1">Or paste an Image URL</label>
+          <input id="create-url-input" type="url" oninput="previewUrlInput(this.value)" placeholder="https://images.unsplash.com/..." class="w-full rounded-xl bg-slate-100 dark:bg-zinc-800 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 dark:text-zinc-400 mb-1">Caption</label>
+          <textarea id="create-caption" rows="3" required placeholder="Share what's on your mind..." class="w-full rounded-xl bg-slate-100 dark:bg-zinc-800 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500 resize-none"></textarea>
+        </div>
+        <button id="create-submit-btn" type="submit" class="w-full py-3 rounded-xl kora-gradient text-white font-semibold text-sm shadow-lg shadow-purple-500/25 hover:opacity-95 transition">
+          Publish to KORA Feed
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== EDIT PROFILE MODAL ==================== -->
+  <div id="edit-profile-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-white dark:bg-zinc-900 rounded-3xl border border-slate-200 dark:border-zinc-800 shadow-2xl overflow-hidden animate-fade-in">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-slate-200 dark:border-zinc-800">
+        <h2 class="text-base font-bold">Edit Profile</h2>
+        <button onclick="closeEditProfileModal()" class="w-8 h-8 rounded-full hover:bg-slate-100 dark:hover:bg-zinc-800 flex items-center justify-center">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form onsubmit="saveProfileChanges(event)" class="p-5 space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 dark:text-zinc-400 mb-1">Full Name</label>
+          <input id="edit-fullname" type="text" required class="w-full rounded-xl bg-slate-100 dark:bg-zinc-800 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 dark:text-zinc-400 mb-1">Avatar URL</label>
+          <input id="edit-avatar" type="url" placeholder="https://..." class="w-full rounded-xl bg-slate-100 dark:bg-zinc-800 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 dark:text-zinc-400 mb-1">Bio</label>
+          <textarea id="edit-bio" rows="3" class="w-full rounded-xl bg-slate-100 dark:bg-zinc-800 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500 resize-none"></textarea>
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-xl kora-gradient text-white font-semibold text-sm shadow-lg shadow-purple-500/25 hover:opacity-95 transition">
+          Save Changes
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== TOAST CONTAINER ==================== -->
+  <div id="toast-container" class="fixed bottom-20 md:bottom-6 right-4 md:right-6 z-[60] flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+    // ==================== SUPABASE INIT ====================
+    const SUPABASE_URL = 'https://unxxuqohdgjjqqeswuxg.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_iGaYKkGB5XynUnsnUi7VIg__uImrT7g';
+    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    const FALLBACK_AVATAR = 'https://placehold.co/150x150/6366f1/ffffff?text=K';
+    const FALLBACK_POST = 'https://placehold.co/800x600/18181b/a855f7?text=KORA+Chat';
+
+    const MATCH_PARTNERS = [
+      { name: 'Amara K.', handle: '@amara.vibes', city: 'Nairobi, KE', interest: 'Music', img: 'https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?auto=format&fit=crop&w=700&q=80' },
+      { name: 'Liam Chen', handle: '@liam.creates', city: 'Toronto, CA', interest: 'Tech', img: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=700&q=80' },
+      { name: 'Elena R.', handle: '@elena.lens', city: 'Lisbon, PT', interest: 'Travel', img: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=700&q=80' },
+      { name: 'Tariq M.', handle: '@tariq.beats', city: 'Kampala, UG', interest: 'Gaming', img: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=700&q=80' }
+    ];
+
+    // ==================== APP STATE ====================
+    const state = {
+      session: null,
+      profile: null,
+      currentView: 'home',
+      posts: [],
+      likedPostIds: new Set(),
+      profilesList: [],
+      activeChatUser: null,
+      messages: [],
+      searchQuery: '',
+      createFile: null,
+      realtimeChannel: null,
+      // Live Match state
+      matchStatus: 'idle', // 'idle' | 'searching' | 'connected'
+      matchPartner: null,
+      matchInterest: 'All',
+      matchRegion: 'Global',
+      matchMessages: [],
+      localStream: null,
+      micOn: true,
+      camOn: true
+    };
+
+    // ==================== UTILITIES ====================
+    function showToast(msg, isError = false) {
+      const box = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto px-4 py-2.5 rounded-2xl shadow-xl text-xs font-semibold flex items-center gap-2 animate-fade-in ${
+        isError ? 'bg-rose-600 text-white' : 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900'
+      }`;
+      el.innerHTML = `<span>${escapeHtml(msg)}</span>`;
+      box.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 250);
+      }, 2800);
+    }
+
+    function refreshIcons() {
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function toggleTheme() {
+      const isDark = document.documentElement.classList.toggle('dark');
+      const label = document.getElementById('theme-label-desktop');
+      if (label) label.textContent = isDark ? 'Light Mode' : 'Dark Mode';
+      const iconName = isDark ? 'sun' : 'moon';
+      const dIcon = document.getElementById('theme-icon-desktop');
+      const mIcon = document.getElementById('theme-icon-mobile');
+      if (dIcon) dIcon.setAttribute('data-lucide', iconName);
+      if (mIcon) mIcon.setAttribute('data-lucide', iconName);
+      refreshIcons();
+    }
+
+    function formatTime(iso) {
+      if (!iso) return 'Just now';
+      const diff = Math.floor((Date.now() - new Date(iso).getTime()) / 1000);
+      if (diff < 60) return 'Just now';
+      if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
+      if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
+      return new Date(iso).toLocaleDateString();
+    }
+
+    function escapeHtml(str = '') {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    // ==================== AUTH LOGIC ====================
+    function switchAuthTab(tab) {
+      const isLogin = tab === 'login';
+      document.getElementById('login-form').classList.toggle('hidden', !isLogin);
+      document.getElementById('signup-form').classList.toggle('hidden', isLogin);
+      document.getElementById('tab-login').className = isLogin
+        ? 'py-2 rounded-xl text-xs font-bold transition bg-white dark:bg-zinc-900 shadow-sm text-purple-600 dark:text-purple-400'
+        : 'py-2 rounded-xl text-xs font-bold transition text-slate-500 dark:text-zinc-400';
+      document.getElementById('tab-signup').className = !isLogin
+        ? 'py-2 rounded-xl text-xs font-bold transition bg-white dark:bg-zinc-900 shadow-sm text-purple-600 dark:text-purple-400'
+        : 'py-2 rounded-xl text-xs font-bold transition text-slate-500 dark:text-zinc-400';
+      setAuthMessage('');
+    }
+
+    function setAuthMessage(text, type = 'error') {
+      const el = document.getElementById('auth-message');
+      if (!text) { el.classList.add('hidden'); return; }
+      el.textContent = text;
+      el.className = `mb-4 px-3.5 py-2.5 rounded-xl text-xs font-medium ${
+        type === 'error'
+          ? 'bg-rose-500/15 text-rose-500 border border-rose-500/20'
+          : 'bg-emerald-500/15 text-emerald-500 border border-emerald-500/20'
+      }`;
+    }
+
+    async function handleLogin(e) {
+      e.preventDefault();
+      const btn = document.getElementById('login-btn');
+      btn.disabled = true; btn.textContent = 'Signing in...';
+      setAuthMessage('');
+      const email = document.getElementById('login-email').value.trim();
+      const password = document.getElementById('login-password').value;
+
+      const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
+      btn.disabled = false; btn.textContent = 'Log In to KORA';
+      if (error) setAuthMessage(error.message, 'error');
+    }
+
+    async function handleSignup(e) {
+      e.preventDefault();
+      const btn = document.getElementById('signup-btn');
+      btn.disabled = true; btn.textContent = 'Creating account...';
+      setAuthMessage('');
+
+      const full_name = document.getElementById('signup-fullname').value.trim();
+      const username = document.getElementById('signup-username').value.trim().toLowerCase().replace(/[^a-z0-9_.]/g, '');
+      const email = document.getElementById('signup-email').value.trim();
+      const password = document.getElementById('signup-password').value;
+      const avatar_url = `https://ui-avatars.com/api/?name=${encodeURIComponent(full_name || username)}&background=6366f1&color=fff&bold=true`;
+
+      const { data, error } = await supabaseClient.auth.signUp({ email, password });
+      if (error) {
+        btn.disabled = false; btn.textContent = 'Create Account';
+        return setAuthMessage(error.message, 'error');
+      }
+
+      if (data.user) {
+        const { error: profErr } = await supabaseClient.from('profiles').upsert({
+          id: data.user.id,
+          username: username || `user_${data.user.id.slice(0, 6)}`,
+          full_name,
+          avatar_url,
+          bio: 'Hey there! I am using KORA Chat.'
+        });
+        if (profErr) console.warn('Profile insert warning:', profErr.message);
+      }
+
+      btn.disabled = false; btn.textContent = 'Create Account';
+      if (!data.session) {
+        setAuthMessage('Account created! Please check your email to confirm, then log in.', 'success');
+      } else {
+        showToast('Welcome to KORA Chat!');
+      }
+    }
+
+    async function handleLogout() {
+      stopLocalWebcam();
+      await supabaseClient.auth.signOut();
+      state.session = null;
+      state.profile = null;
+      showToast('Logged out successfully');
+    }
+
+    // ==================== DATA LOADING & REALTIME ====================
+    async function bootstrapAuthenticatedApp(session) {
+      state.session = session;
+      document.getElementById('auth-screen').classList.add('hidden');
+      document.getElementById('app-shell').classList.remove('hidden');
+
+      await loadCurrentProfile();
+      await Promise.all([loadPosts(), loadProfiles()]);
+      setupRealtimeSubscriptions();
+      renderNav();
+      renderView();
+      refreshIcons();
+    }
+
+    async function loadCurrentProfile() {
+      const uid = state.session.user.id;
+      let { data } = await supabaseClient.from('profiles').select('*').eq('id', uid).maybeSingle();
+      if (!data) {
+        const fallbackName = state.session.user.email.split('@')[0];
+        const newProf = {
+          id: uid,
+          username: fallbackName.toLowerCase().replace(/[^a-z0-9_]/g, '') + '_' + uid.slice(0, 4),
+          full_name: fallbackName,
+          avatar_url: `https://ui-avatars.com/api/?name=${encodeURIComponent(fallbackName)}&background=6366f1&color=fff`,
+          bio: 'Hey there! I am using KORA Chat.'
+        };
+        const { data: inserted } = await supabaseClient.from('profiles').upsert(newProf).select().single();
+        data = inserted || newProf;
+      }
+      state.profile = data;
+      document.getElementById('sidebar-avatar').src = data.avatar_url || FALLBACK_AVATAR;
+      document.getElementById('sidebar-name').textContent = data.full_name || data.username;
+      document.getElementById('sidebar-handle').textContent = '@' + data.username;
+    }
+
+    async function loadPosts() {
+      const { data, error } = await supabaseClient
+        .from('posts')
+        .select('id, user_id, image_url, caption, likes_count, created_at, profiles(username, full_name, avatar_url)')
+        .order('created_at', { ascending: false });
+      if (error) {
+        showToast('Could not load posts: ' + error.message, true);
+        return;
+      }
+      state.posts = data || [];
+      if (state.currentView === 'home' || state.currentView === 'explore' || state.currentView === 'profile') {
+        renderView();
+      }
+    }
+
+    async function loadProfiles() {
+      const uid = state.session.user.id;
+      const { data } = await supabaseClient
+        .from('profiles')
+        .select('*')
+        .neq('id', uid)
+        .order('created_at', { ascending: false });
+      state.profilesList = data || [];
+      if (!state.activeChatUser && state.profilesList.length > 0) {
+        state.activeChatUser = state.profilesList[0];
+        await loadConversation(state.activeChatUser.id);
+      }
+    }
+
+    async function loadConversation(otherUserId) {
+      const uid = state.session.user.id;
+      const { data, error } = await supabaseClient
+        .from('messages')
+        .select('*')
+        .or(`and(sender_id.eq.${uid},receiver_id.eq.${otherUserId}),and(sender_id.eq.${otherUserId},receiver_id.eq.${uid})`)
+        .order('created_at', { ascending: true });
+      if (!error) state.messages = data || [];
+      if (state.currentView === 'messages') {
+        renderView();
+        scrollChatBottom();
+      }
+    }
+
+    function setupRealtimeSubscriptions() {
+      if (state.realtimeChannel) supabaseClient.removeChannel(state.realtimeChannel);
+      state.realtimeChannel = supabaseClient
+        .channel('kora-realtime')
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'posts' }, () => {
+          loadPosts();
+        })
+        .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'posts' }, payload => {
+          const updated = payload.new;
+          const idx = state.posts.findIndex(p => p.id === updated.id);
+          if (idx !== -1) {
+            state.posts[idx].likes_count = updated.likes_count;
+            if (state.currentView === 'home' || state.currentView === 'explore') renderView();
+          }
+        })
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, payload => {
+          const msg = payload.new;
+          const uid = state.session?.user?.id;
+          if (!uid) return;
+          const isRelevant = state.activeChatUser &&
+            ((msg.sender_id === uid && msg.receiver_id === state.activeChatUser.id) ||
+             (msg.sender_id === state.activeChatUser.id && msg.receiver_id === uid));
+          if (isRelevant) {
+            if (!state.messages.some(m => m.id === msg.id)) {
+              state.messages.push(msg);
+              if (state.currentView === 'messages') { renderView(); scrollChatBottom(); }
+            }
+          } else if (msg.receiver_id === uid) {
+            showToast('New message received!');
+          }
+        })
+        .subscribe();
+    }
+
+    // ==================== NAVIGATION ====================
+    function navigate(view) {
+      state.currentView = view;
+      if (view !== 'live') stopLocalWebcam();
+      if (view === 'messages' && state.activeChatUser) loadConversation(state.activeChatUser.id);
+      renderNav();
+      renderView();
+      refreshIcons();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function renderNav() {
+      const items = [
+        { id: 'home', label: 'Home', icon: 'home' },
+        { id: 'explore', label: 'Explore', icon: 'compass' },
+        { id: 'live', label: 'Live Match', icon: 'video' },
+        { id: 'messages', label: 'Messages', icon: 'message-circle' },
+        { id: 'create', label: 'Create', icon: 'plus-square' },
+        { id: 'notifications', label: 'Notifications', icon: 'bell' },
+        { id: 'profile', label: 'Profile', icon: 'user' }
+      ];
+
+      document.getElementById('desktop-nav').innerHTML = items.map(it => {
+        const active = state.currentView === it.id;
+        return `
+          <button onclick="${it.id === 'create' ? 'openCreateModal()' : `navigate('${it.id}')`}"
+            class="w-full flex items-center justify-center lg:justify-start gap-3.5 px-3 py-2.5 rounded-xl transition-all ${
+              active
+                ? 'bg-gradient-to-r from-indigo-500/15 via-purple-500/15 to-rose-500/15 text-purple-600 dark:text-purple-400 font-semibold'
+                : 'text-slate-600 dark:text-zinc-300 hover:bg-slate-100 dark:hover:bg-zinc-900 font-medium'
+            }">
+            <i data-lucide="${it.icon}" class="w-5 h-5 shrink-0"></i>
+            <span class="hidden lg:inline text-sm">${it.label}</span>
+          </button>
+        `;
+      }).join('');
+
+      const mItems = [
+        { id: 'home', icon: 'home' },
+        { id: 'live', icon: 'video' },
+        { id: 'create', icon: 'plus', special: true },
+        { id: 'messages', icon: 'message-circle' },
+        { id: 'profile', icon: 'user' }
+      ];
+      document.getElementById('mobile-nav').innerHTML = mItems.map(it =>
+        it.special
+          ? `<button onclick="openCreateModal()" class="w-11 h-11 rounded-2xl kora-gradient text-white flex items-center justify-center shadow-lg shadow-purple-500/30"><i data-lucide="plus" class="w-5 h-5"></i></button>`
+          : `<button onclick="navigate('${it.id}')" class="w-11 h-11 rounded-xl flex items-center justify-center ${state.currentView === it.id ? 'text-purple-500' : 'text-slate-500 dark:text-zinc-400'}"><i data-lucide="${it.icon}" class="w-5 h-5"></i></button>`
+      ).join('');
+      refreshIcons();
+    }
+
+    function renderView() {
+      const container = document.getElementById('app-view');
+      switch (state.currentView) {
+        case 'home': container.innerHTML = renderHomeView(); break;
+        case 'explore': container.innerHTML = renderExploreView(); break;
+        case 'live': container.innerHTML = renderLiveMatchView(); break;
+        case 'messages': container.innerHTML = renderMessagesView(); break;
+        case 'notifications': container.innerHTML = renderNotificationsView(); break;
+        case 'profile': container.innerHTML = renderProfileView(); break;
+      }
+      refreshIcons();
+      if (state.currentView === 'messages') scrollChatBottom();
+    }
+
+    // ==================== HOME FEED ====================
+    function renderHomeView() {
+      const postsHtml = state.posts.length
+        ? state.posts.map(p => {
+            const prof = p.profiles || {};
+            const liked = state.likedPostIds.has(p.id);
+            return `
+              <article class="bg-white dark:bg-zinc-900/70 border border-slate-200 dark:border-zinc-800/80 rounded-3xl overflow-hidden shadow-sm animate-fade-in">
+                <div class="flex items-center justify-between px-4 py-3.5">
+                  <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-full story-ring p-[2px]">
+                      <img src="${prof.avatar_url || FALLBACK_AVATAR}" onerror="this.src='${FALLBACK_AVATAR}'" class="w-full h-full rounded-full object-cover border-2 border-white dark:border-zinc-900" />
+                    </div>
+                    <div>
+                      <p class="text-sm font-bold leading-tight">${escapeHtml(prof.username || 'kora_user')}</p>
+                      <p class="text-[11px] text-slate-500 dark:text-zinc-400">${formatTime(p.created_at)}</p>
+                    </div>
+                  </div>
+                </div>
+                <div class="bg-slate-100 dark:bg-zinc-800 overflow-hidden">
+                  <img src="${p.image_url}" onerror="this.src='${FALLBACK_POST}'" class="w-full max-h-[540px] object-cover" />
+                </div>
+                <div class="px-4 pt-3.5 pb-4 space-y-2">
+                  <div class="flex items-center gap-4">
+                    <button onclick="toggleLike('${p.id}')" class="flex items-center gap-1.5 group">
+                      <i data-lucide="heart" class="w-6 h-6 transition ${liked ? 'text-rose-500 fill-rose-500' : 'text-slate-700 dark:text-zinc-200 group-hover:text-rose-500'}"></i>
+                    </button>
+                    <button onclick="navigate('messages')" class="text-slate-700 dark:text-zinc-200 hover:text-purple-500 transition">
+                      <i data-lucide="send" class="w-5 h-5"></i>
+                    </button>
+                  </div>
+                  <p class="text-sm font-bold">${p.likes_count || 0} likes</p>
+                  <p class="text-sm leading-relaxed"><span class="font-bold mr-1.5">${escapeHtml(prof.username || 'kora_user')}</span>${escapeHtml(p.caption || '')}</p>
+                </div>
+              </article>
+            `;
+          }).join('')
+        : `
+          <div class="bg-white dark:bg-zinc-900/70 border border-slate-200 dark:border-zinc-800 rounded-3xl p-10 text-center space-y-3">
+            <i data-lucide="image-plus" class="w-10 h-10 mx-auto text-purple-500"></i>
+            <h3 class="font-bold text-base">No posts yet</h3>
+            <p class="text-xs text-slate-500 dark:text-zinc-400">Be the first to share a photo on KORA Chat!</p>
+            <button onclick="openCreateModal()" class="px-5 py-2.5 rounded-xl kora-gradient text-white text-xs font-semibold">Create First Post</button>
+          </div>
+        `;
+
+      return `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
+          <div class="lg:col-span-8 space-y-5 max-w-xl mx-auto w-full">${postsHtml}</div>
+          <aside class="hidden lg:block lg:col-span-4 sticky top-7 space-y-5">
+            <div class="bg-white dark:bg-zinc-900/70 border border-slate-200 dark:border-zinc-800 rounded-3xl p-5">
+              <div class="flex items-center gap-3 mb-4">
+                <img src="${state.profile?.avatar_url || FALLBACK_AVATAR}" class="w-12 h-12 rounded-full object-cover ring-2 ring-purple-500/40" />
+                <div class="min-w-0">
+                  <p class="text-sm font-bold truncate">${escapeHtml(state.profile?.full_name || '')}</p>
+                  <p class="text-xs text-slate-500 dark:text-zinc-400 truncate">@${escapeHtml(state.profile?.username || '')}</p>
+                </div>
+              </div>
+              <button onclick="openCreateModal()" class="w-full py-2.5 rounded-xl kora-gradient text-white text-xs font-semibold">New KORA Post</button>
+            </div>
+            <div class="bg-white dark:bg-zinc-900/70 border border-slate-200 dark:border-zinc-800 rounded-3xl p-5 space-y-3">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">People on KORA</h3>
+              ${state.profilesList.length ? state.profilesList.slice(0, 5).map(u => `
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-2.5 min-w-0">
+                    <img src="${u.avatar_url || FALLBACK_AVATAR}" class="w-9 h-9 rounded-full object-cover shrink-0" />
+                    <div class="min-w-0">
+                      <p class="text-xs font-bold truncate">${escapeHtml(u.full_name || u.username)}</p>
+                      <p class="text-[11px] text-slate-400 truncate">@${escapeHtml(u.username)}</p>
+                    </div>
+                  </div>
+                  <button onclick="startChatWith('${u.id}')" class="text-xs font-bold text-purple-500 hover:underline shrink-0">Chat</button>
+                </div>
+              `).join('') : '<p class="text-xs text-slate-400">Invite friends to sign up!</p>'}
+            </div>
+          </aside>
+        </div>
+      `;
+    }
+
+    async function toggleLike(postId) {
+      const post = state.posts.find(p => p.id === postId);
+      if (!post) return;
+      const already = state.likedPostIds.has(postId);
+      if (already) {
+        state.likedPostIds.delete(postId);
+        post.likes_count = Math.max(0, (post.likes_count || 0) - 1);
+      } else {
+        state.likedPostIds.add(postId);
+        post.likes_count = (post.likes_count || 0) + 1;
+      }
+      renderView();
+      await supabaseClient.from('posts').update({ likes_count: post.likes_count }).eq('id', postId);
+    }
+
+    // ==================== EXPLORE ====================
+    function renderExploreView() {
+      const q = state.searchQuery.toLowerCase().trim();
+      const filtered = state.posts.filter(p =>
+        !q || (p.caption || '').toLowerCase().includes(q) || (p.profiles?.username || '').toLowerCase().includes(q)
+      );
+      return `
+        <div class="space-y-6 animate-fade-in">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <h1 class="text-2xl font-extrabold tracking-tight">Explore</h1>
+            <input type="text" value="${escapeHtml(state.searchQuery)}" oninput="state.searchQuery=this.value; renderView();" placeholder="Search captions or @usernames..."
+              class="w-full sm:w-80 px-4 py-2.5 rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500" />
+          </div>
+          <div class="grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4">
+            ${filtered.map(p => `
+              <div onclick="navigate('home')" class="group relative aspect-square rounded-2xl overflow-hidden bg-zinc-800 cursor-pointer">
+                <img src="${p.image_url}" onerror="this.src='${FALLBACK_POST}'" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
+                <div class="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition flex items-center justify-center text-white text-xs font-bold gap-2">
+                  <span>@${escapeHtml(p.profiles?.username || 'user')}</span> • <span>❤️ ${p.likes_count || 0}</span>
+                </div>
+              </div>
+            `).join('') || '<p class="col-span-full text-center text-slate-500 py-12">No matching posts yet.</p>'}
+          </div>
+        </div>
+      `;
+    }
+
+    // ==================== MESSAGES (REALTIME) ====================
+    async function startChatWith(userId) {
+      const target = state.profilesList.find(u => u.id === userId);
+      if (!target) return;
+      state.activeChatUser = target;
+      state.messages = [];
+      navigate('messages');
+      await loadConversation(userId);
+    }
+
+    function renderMessagesView() {
+      const active = state.activeChatUser;
+      const uid = state.session?.user?.id;
+      return `
+        <div class="bg-white dark:bg-zinc-900/80 border border-slate-200 dark:border-zinc-800 rounded-3xl overflow-hidden grid grid-cols-1 md:grid-cols-12 h-[78vh] min-h-[520px] shadow-sm animate-fade-in">
+          <div class="md:col-span-4 border-b md:border-b-0 md:border-r border-slate-200 dark:border-zinc-800 flex flex-col">
+            <div class="p-4 border-b border-slate-200 dark:border-zinc-800 flex items-center justify-between">
+              <h2 class="font-bold text-base kora-gradient-text">KORA Chat</h2>
+              <button onclick="loadProfiles().then(renderView)" class="text-xs text-purple-500 font-semibold hover:underline">Refresh</button>
+            </div>
+            <div class="overflow-y-auto flex-1 divide-y divide-slate-100 dark:divide-zinc-800/60">
+              ${state.profilesList.length ? state.profilesList.map(u => `
+                <button onclick="startChatWith('${u.id}')" class="w-full flex items-center gap-3 p-3.5 text-left transition ${active?.id === u.id ? 'bg-purple-500/10' : 'hover:bg-slate-50 dark:hover:bg-zinc-800/50'}">
+                  <img src="${u.avatar_url || FALLBACK_AVATAR}" class="w-10 h-10 rounded-full object-cover shrink-0" />
+                  <div class="min-w-0">
+                    <p class="text-sm font-bold truncate">${escapeHtml(u.full_name || u.username)}</p>
+                    <p class="text-xs text-slate-500 truncate">@${escapeHtml(u.username)}</p>
+                  </div>
+                </button>
+              `).join('') : '<div class="p-6 text-center text-xs text-slate-400">No other users registered yet.<br/>Open another browser/account to chat live!</div>'}
+            </div>
+          </div>
+
+          <div class="md:col-span-8 flex flex-col h-full">
+            ${active ? `
+              <div class="p-4 border-b border-slate-200 dark:border-zinc-800 flex items-center gap-3">
+                <img src="${active.avatar_url || FALLBACK_AVATAR}" class="w-9 h-9 rounded-full object-cover" />
+                <div>
+                  <p class="text-sm font-bold leading-tight">${escapeHtml(active.full_name || active.username)}</p>
+                  <p class="text-[11px] text-emerald-500 font-medium">@${escapeHtml(active.username)} • Realtime</p>
+                </div>
+              </div>
+              <div id="chat-messages-scroll" class="flex-1 overflow-y-auto p-4 space-y-3 bg-slate-50/60 dark:bg-zinc-950/40">
+                ${state.messages.length ? state.messages.map(m => {
+                  const mine = m.sender_id === uid;
+                  return `
+                    <div class="flex flex-col ${mine ? 'items-end' : 'items-start'}">
+                      <div class="max-w-[78%] px-4 py-2.5 rounded-2xl text-sm shadow-sm ${
+                        mine ? 'kora-gradient text-white rounded-br-sm' : 'bg-white dark:bg-zinc-800 border border-slate-200/70 dark:border-zinc-700 rounded-bl-sm'
+                      }">${escapeHtml(m.content)}</div>
+                      <span class="text-[10px] text-slate-400 mt-1 px-1">${formatTime(m.created_at)}</span>
+                    </div>
+                  `;
+                }).join('') : '<p class="text-center text-xs text-slate-400 pt-10">Say hello to start the conversation! 👋</p>'}
+              </div>
+              <form onsubmit="sendRealMessage(event)" class="p-3 border-t border-slate-200 dark:border-zinc-800 flex items-center gap-2">
+                <input id="chat-input" type="text" required placeholder="Message @${escapeHtml(active.username)}..." class="flex-1 bg-slate-100 dark:bg-zinc-800 rounded-full px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500" />
+                <button type="submit" class="px-5 py-2.5 rounded-full kora-gradient text-white text-sm font-semibold">Send</button>
+              </form>
+            ` : '<div class="flex-1 flex items-center justify-center text-sm text-slate-400">Select a user on the left to start chatting.</div>'}
+          </div>
+        </div>
+      `;
+    }
+
+    function scrollChatBottom() {
+      const el = document.getElementById('chat-messages-scroll');
+      if (el) el.scrollTop = el.scrollHeight;
+    }
+
+    async function sendRealMessage(e) {
+      e.preventDefault();
+      const input = document.getElementById('chat-input');
+      const content = input.value.trim();
+      if (!content || !state.activeChatUser) return;
+      input.value = '';
+      const { error } = await supabaseClient.from('messages').insert({
+        sender_id: state.session.user.id,
+        receiver_id: state.activeChatUser.id,
+        content
+      });
+      if (error) showToast('Failed to send message: ' + error.message, true);
+    }
+
+    // ==================== LIVE MATCH (RANDOM VIDEO CHAT) ====================
+    function renderLiveMatchView() {
+      const interests = ['All', 'Music', 'Tech', 'Travel', 'Gaming'];
+      const regions = ['Global', 'Africa', 'Europe', 'Americas'];
+      return `
+        <div class="space-y-4 animate-fade-in">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h1 class="text-2xl font-extrabold tracking-tight kora-gradient-text">Live Match</h1>
+              <p class="text-xs text-slate-500 dark:text-zinc-400">Random video chat with creators around the world</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <div class="flex items-center gap-1 bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-full p-1">
+                ${interests.map(i => `<button onclick="state.matchInterest='${i}'; renderView();" class="px-3 py-1 rounded-full text-xs font-semibold ${state.matchInterest === i ? 'kora-gradient text-white' : 'text-slate-500'}">${i}</button>`).join('')}
+              </div>
+              <select onchange="state.matchRegion=this.value" class="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-full px-3 py-1.5 text-xs font-semibold focus:outline-none">
+                ${regions.map(r => `<option ${state.matchRegion === r ? 'selected' : ''}>${r}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <div class="lg:col-span-8 space-y-3">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <!-- Remote Partner Feed -->
+                <div class="relative aspect-[4/5] sm:aspect-square rounded-3xl overflow-hidden bg-zinc-900 border border-zinc-800 flex items-center justify-center">
+                  <div id="emoji-burst-layer" class="pointer-events-none absolute inset-0 z-20 overflow-hidden"></div>
+                  ${state.matchStatus === 'idle' ? `
+                    <div class="text-center p-6 space-y-2">
+                      <i data-lucide="video" class="w-10 h-10 mx-auto text-purple-400"></i>
+                      <p class="text-sm font-bold text-white">Ready to match?</p>
+                      <p class="text-xs text-zinc-400">Tap Start to meet someone new</p>
+                    </div>
+                  ` : state.matchStatus === 'searching' ? `
+                    <div class="relative flex flex-col items-center justify-center">
+                      <span class="w-20 h-20 rounded-full border-2 border-purple-500 animate-radar absolute"></span>
+                      <div class="w-16 h-16 rounded-full kora-gradient flex items-center justify-center text-white font-bold z-10">...</div>
+                      <p class="text-xs text-white/80 mt-6">Finding a match (${state.matchInterest})...</p>
+                    </div>
+                  ` : `
+                    <img src="${state.matchPartner.img}" class="w-full h-full object-cover" />
+                    <div class="absolute top-3 left-3 bg-black/55 backdrop-blur px-3 py-1 rounded-full text-xs text-white font-semibold flex items-center gap-1.5">
+                      <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> LIVE • ${state.matchPartner.city}
+                    </div>
+                    <div class="absolute bottom-3 left-3 right-3 flex items-center justify-between bg-black/55 backdrop-blur px-3.5 py-2 rounded-2xl text-white">
+                      <div>
+                        <p class="text-xs font-bold">${state.matchPartner.name}</p>
+                        <p class="text-[10px] text-white/75">${state.matchPartner.handle} • ${state.matchPartner.interest}</p>
+                      </div>
+                      <div class="flex gap-1.5">
+                        <button onclick="showToast('Followed ${state.matchPartner.name}!')" class="px-2.5 py-1 rounded-lg bg-purple-500 text-[10px] font-bold">Follow</button>
+                        <button onclick="showToast('Report submitted for review')" class="px-2 py-1 rounded-lg bg-white/15 text-[10px]">Report</button>
+                      </div>
+                    </div>
+                  `}
+                </div>
+
+                <!-- Local Webcam Feed -->
+                <div class="relative aspect-[4/5] sm:aspect-square rounded-3xl overflow-hidden bg-zinc-900 border border-zinc-800 flex items-center justify-center">
+                  <video id="local-video-el" autoplay muted playsinline class="w-full h-full object-cover ${state.localStream && state.camOn ? '' : 'hidden'}"></video>
+                  <img src="${state.profile?.avatar_url || FALLBACK_AVATAR}" class="w-full h-full object-cover opacity-80 ${state.localStream && state.camOn ? 'hidden' : ''}" />
+                  <div class="absolute top-3 left-3 bg-black/55 backdrop-blur px-3 py-1 rounded-full text-xs text-white font-semibold">You</div>
+                </div>
+              </div>
+
+              <!-- Controls -->
+              <div class="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-2xl p-3 flex flex-wrap items-center justify-center gap-2.5">
+                <button onclick="startOrNextMatch()" class="px-5 py-2.5 rounded-xl kora-gradient text-white text-xs font-bold shadow-md">${state.matchStatus === 'idle' ? 'Start Match' : 'Next Match'}</button>
+                <button onclick="stopMatch()" class="px-4 py-2.5 rounded-xl bg-rose-500/15 text-rose-500 text-xs font-bold">Stop</button>
+                <button onclick="toggleMic()" class="px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-zinc-800 text-xs font-semibold">${state.micOn ? 'Mic On' : 'Mic Muted'}</button>
+                <button onclick="toggleCam()" class="px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-zinc-800 text-xs font-semibold">${state.camOn ? 'Cam On' : 'Cam Off'}</button>
+              </div>
+            </div>
+
+            <!-- In-Call Chat -->
+            <div class="lg:col-span-4 bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-3xl flex flex-col h-[420px] lg:h-auto overflow-hidden">
+              <div class="p-3.5 border-b border-slate-200 dark:border-zinc-800 flex items-center justify-between">
+                <span class="text-xs font-bold">Match Chat</span>
+                <div class="flex gap-1.5">
+                  ${['🔥', '❤️', '😂', '👋'].map(em => `<button onclick="spawnEmoji('${em}')" class="hover:scale-125 transition">${em}</button>`).join('')}
+                </div>
+              </div>
+              <div class="flex-1 overflow-y-auto p-3.5 space-y-2 text-xs">
+                ${state.matchMessages.length ? state.matchMessages.map(m => `
+                  <div class="${m.from === 'me' ? 'text-right' : 'text-left'}">
+                    <span class="inline-block px-3 py-1.5 rounded-2xl ${m.from === 'me' ? 'kora-gradient text-white' : 'bg-slate-100 dark:bg-zinc-800'}">${escapeHtml(m.text)}</span>
+                  </div>
+                `).join('') : '<p class="text-slate-400 text-center pt-10">Start a match to chat live!</p>'}
+              </div>
+              <form onsubmit="sendMatchChat(event)" class="p-2.5 border-t border-slate-200 dark:border-zinc-800 flex gap-2">
+                <input id="match-chat-input" type="text" placeholder="Say hi..." class="flex-1 bg-slate-100 dark:bg-zinc-800 rounded-full px-3.5 py-2 text-xs focus:outline-none" />
+                <button type="submit" class="px-4 py-2 rounded-full kora-gradient text-white text-xs font-bold">Send</button>
+              </form>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    async function ensureWebcam() {
+      if (state.localStream || !navigator.mediaDevices?.getUserMedia) return;
+      try {
+        state.localStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+        const v = document.getElementById('local-video-el');
+        if (v) v.srcObject = state.localStream;
+      } catch {
+        // Gracefully fallback to avatar if webcam denied
+      }
+    }
+
+    function stopLocalWebcam() {
+      if (state.localStream) {
+        state.localStream.getTracks().forEach(t => t.stop());
+        state.localStream = null;
+      }
+    }
+
+    async function startOrNextMatch() {
+      state.matchStatus = 'searching';
+      state.matchMessages = [];
+      renderView();
+      await ensureWebcam();
+      setTimeout(() => {
+        if (state.matchStatus !== 'searching') return;
+        const pool = state.matchInterest === 'All' ? MATCH_PARTNERS : MATCH_PARTNERS.filter(p => p.interest === state.matchInterest);
+        const list = pool.length ? pool : MATCH_PARTNERS;
+        state.matchPartner = list[Math.floor(Math.random() * list.length)];
+        state.matchStatus = 'connected';
+        state.matchMessages = [{ from: 'them', text: `Hey! I'm ${state.matchPartner.name} from ${state.matchPartner.city} 👋` }];
+        renderView();
+        const v = document.getElementById('local-video-el');
+        if (v && state.localStream) v.srcObject = state.localStream;
+      }, 1200);
+    }
+
+    function stopMatch() {
+      state.matchStatus = 'idle';
+      state.matchPartner = null;
+      stopLocalWebcam();
+      renderView();
+    }
+
+    function toggleMic() { state.micOn = !state.micOn; renderView(); }
+    function toggleCam() { state.camOn = !state.camOn; renderView(); }
+
+    function sendMatchChat(e) {
+      e.preventDefault();
+      const input = document.getElementById('match-chat-input');
+      const text = input.value.trim();
+      if (!text) return;
+      state.matchMessages.push({ from: 'me', text });
+      input.value = '';
+      renderView();
+    }
+
+    function spawnEmoji(em) {
+      const layer = document.getElementById('emoji-burst-layer');
+      if (!layer) return;
+      const el = document.createElement('span');
+      el.textContent = em;
+      el.className = 'absolute bottom-12 text-3xl animate-float-up';
+      el.style.left = `${20 + Math.random() * 60}%`;
+      layer.appendChild(el);
+      setTimeout(() => el.remove(), 1300);
+    }
+
+    // ==================== NOTIFICATIONS ====================
+    function renderNotificationsView() {
+      return `
+        <div class="max-w-xl mx-auto space-y-4 animate-fade-in">
+          <h1 class="text-2xl font-extrabold tracking-tight">Notifications</h1>
+          <div class="bg-white dark:bg-zinc-900/70 border border-slate-200 dark:border-zinc-800 rounded-3xl p-6 text-center text-sm text-slate-500">
+            You're all caught up! Real-time post updates and messages will notify you here.
+          </div>
+        </div>
+      `;
+    }
+
+    // ==================== PROFILE VIEW ====================
+    function renderProfileView() {
+      const prof = state.profile || {};
+      const myPosts = state.posts.filter(p => p.user_id === state.session?.user?.id);
+      return `
+        <div class="max-w-3xl mx-auto space-y-7 animate-fade-in">
+          <div class="bg-white dark:bg-zinc-900/70 border border-slate-200 dark:border-zinc-800 rounded-3xl p-6 flex flex-col sm:flex-row items-center gap-6">
+            <div class="w-24 h-24 rounded-full story-ring p-[3px] shrink-0">
+              <img src="${prof.avatar_url || FALLBACK_AVATAR}" onerror="this.src='${FALLBACK_AVATAR}'" class="w-full h-full rounded-full object-cover border-4 border-white dark:border-zinc-900" />
+            </div>
+            <div class="flex-1 text-center sm:text-left space-y-2.5">
+              <div class="flex flex-col sm:flex-row sm:items-center gap-3">
+                <div>
+                  <h1 class="text-xl font-extrabold">${escapeHtml(prof.full_name || prof.username)}</h1>
+                  <p class="text-xs text-slate-500">@${escapeHtml(prof.username)}</p>
+                </div>
+                <button onclick="openEditProfileModal()" class="sm:ml-auto px-4 py-2 rounded-xl bg-slate-100 dark:bg-zinc-800 hover:bg-slate-200 dark:hover:bg-zinc-700 text-xs font-bold transition">Edit Profile</button>
+              </div>
+              <p class="text-xs font-bold">${myPosts.length} posts</p>
+              <p class="text-sm text-slate-600 dark:text-zinc-300">${escapeHtml(prof.bio || '')}</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2 sm:gap-4">
+            ${myPosts.length ? myPosts.map(p => `
+              <div onclick="navigate('home')" class="aspect-square rounded-2xl overflow-hidden bg-zinc-800 cursor-pointer">
+                <img src="${p.image_url}" onerror="this.src='${FALLBACK_POST}'" class="w-full h-full object-cover hover:scale-105 transition" />
+              </div>
+            `).join('') : '<p class="col-span-full text-center text-xs text-slate-400 py-10">You haven’t posted yet.</p>'}
+          </div>
+        </div>
+      `;
+    }
+
+    // ==================== CREATE POST MODAL ====================
+    function openCreateModal() {
+      state.createFile = null;
+      document.getElementById('create-file-input').value = '';
+      document.getElementById('create-url-input').value = '';
+      document.getElementById('create-caption').value = '';
+      document.getElementById('create-preview-img').src = 'https://placehold.co/800x600/18181b/a855f7?text=Select+a+Photo';
+      document.getElementById('create-modal').classList.remove('hidden');
+      refreshIcons();
+    }
+    function closeCreateModal() { document.getElementById('create-modal').classList.add('hidden'); }
+
+    function handleCreateFileChange(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      state.createFile = file;
+      const reader = new FileReader();
+      reader.onload = ev => { document.getElementById('create-preview-img').src = ev.target.result; };
+      reader.readAsDataURL(file);
+    }
+
+    function previewUrlInput(url) {
+      if (url.trim()) {
+        state.createFile = null;
+        document.getElementById('create-preview-img').src = url.trim();
+      }
+    }
+
+    async function handleCreatePost(e) {
+      e.preventDefault();
+      const btn = document.getElementById('create-submit-btn');
+      btn.disabled = true; btn.textContent = 'Publishing...';
+
+      let imageUrl = document.getElementById('create-url-input').value.trim();
+      const caption = document.getElementById('create-caption').value.trim();
+
+      if (state.createFile) {
+        const ext = state.createFile.name.split('.').pop();
+        const filePath = `${state.session.user.id}/${Date.now()}.${ext}`;
+        const { error: upErr } = await supabaseClient.storage.from('posts').upload(filePath, state.createFile);
+        if (upErr) {
+          btn.disabled = false; btn.textContent = 'Publish to KORA Feed';
+          return showToast('Upload failed: ' + upErr.message, true);
+        }
+        const { data: pub } = supabaseClient.storage.from('posts').getPublicUrl(filePath);
+        imageUrl = pub.publicUrl;
+      }
+
+      if (!imageUrl) {
+        btn.disabled = false; btn.textContent = 'Publish to KORA Feed';
+        return showToast('Please upload a photo or paste an image URL.', true);
+      }
+
+      const { error } = await supabaseClient.from('posts').insert({
+        user_id: state.session.user.id,
+        image_url: imageUrl,
+        caption
+      });
+
+      btn.disabled = false; btn.textContent = 'Publish to KORA Feed';
+      if (error) return showToast('Post failed: ' + error.message, true);
+
+      closeCreateModal();
+      showToast('Post published live! 🚀');
+      await loadPosts();
+      navigate('home');
+    }
+
+    // ==================== EDIT PROFILE MODAL ====================
+    function openEditProfileModal() {
+      document.getElementById('edit-fullname').value = state.profile?.full_name || '';
+      document.getElementById('edit-avatar').value = state.profile?.avatar_url || '';
+      document.getElementById('edit-bio').value = state.profile?.bio || '';
+      document.getElementById('edit-profile-modal').classList.remove('hidden');
+      refreshIcons();
+    }
+    function closeEditProfileModal() { document.getElementById('edit-profile-modal').classList.add('hidden'); }
+
+    async function saveProfileChanges(e) {
+      e.preventDefault();
+      const updates = {
+        full_name: document.getElementById('edit-fullname').value.trim(),
+        avatar_url: document.getElementById('edit-avatar').value.trim() || state.profile.avatar_url,
+        bio: document.getElementById('edit-bio').value.trim()
+      };
+      const { error } = await supabaseClient.from('profiles').update(updates).eq('id', state.session.user.id);
+      if (error) return showToast('Update failed: ' + error.message, true);
+      await loadCurrentProfile();
+      closeEditProfileModal();
+      renderView();
+      showToast('Profile saved!');
+    }
+
+    // ==================== BOOTSTRAP ====================
+    window.addEventListener('DOMContentLoaded', async () => {
+      refreshIcons();
+      const { data: { session } } = await supabaseClient.auth.getSession();
+      if (session) {
+        await bootstrapAuthenticatedApp(session);
+      } else {
+        document.getElementById('auth-screen').classList.remove('hidden');
+        document.getElementById('app-shell').classList.add('hidden');
+      }
+
+      supabaseClient.auth.onAuthStateChange(async (_event, newSession) => {
+        if (newSession) {
+          await bootstrapAuthenticatedApp(newSession);
+        } else {
+          document.getElementById('auth-screen').classList.remove('hidden');
+          document.getElementById('app-shell').classList.add('hidden');
+        }
+      });
+    });
+  </script>
+</body>
+</html>
