@@ -65,16 +65,13 @@
         <p class="text-xs text-slate-500 dark:text-zinc-400 mt-1">Sign in to share moments, chat live & meet new people</p>
       </div>
 
-      <!-- Mode Tabs -->
       <div class="grid grid-cols-2 gap-1 p-1 bg-slate-100 dark:bg-zinc-800 rounded-2xl mb-5">
         <button type="button" id="tab-login" onclick="switchAuthTab('login')" class="py-2 rounded-xl text-xs font-bold transition bg-white dark:bg-zinc-900 shadow-sm text-purple-600 dark:text-purple-400">Log In</button>
         <button type="button" id="tab-signup" onclick="switchAuthTab('signup')" class="py-2 rounded-xl text-xs font-bold transition text-slate-500 dark:text-zinc-400">Sign Up</button>
       </div>
 
-      <!-- Auth Status Banner -->
       <div id="auth-message" class="hidden mb-4 px-3.5 py-2.5 rounded-xl text-xs font-medium"></div>
 
-      <!-- Log In Form -->
       <form id="login-form" onsubmit="handleLogin(event)" class="space-y-3.5">
         <div>
           <label class="block text-xs font-semibold text-slate-500 dark:text-zinc-400 mb-1">Email</label>
@@ -89,7 +86,6 @@
         </button>
       </form>
 
-      <!-- Sign Up Form -->
       <form id="signup-form" onsubmit="handleSignup(event)" class="hidden space-y-3.5">
         <div class="grid grid-cols-2 gap-3">
           <div>
@@ -182,7 +178,7 @@
     <nav id="mobile-nav" class="md:hidden fixed bottom-0 left-0 right-0 z-40 flex items-center justify-around bg-white/95 dark:bg-[#09090b]/95 backdrop-blur-xl border-t border-slate-200 dark:border-zinc-800/80 py-2 px-2"></nav>
   </div>
 
-  <!-- ==================== CREATE POST MODAL ==================== -->
+  <!-- ==================== CREATE POST MODAL (PHOTO + VIDEO) ==================== -->
   <div id="create-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="w-full max-w-lg bg-white dark:bg-zinc-900 rounded-3xl border border-slate-200 dark:border-zinc-800 shadow-2xl overflow-hidden animate-fade-in max-h-[90vh] flex flex-col">
       <div class="flex items-center justify-between px-5 py-4 border-b border-slate-200 dark:border-zinc-800">
@@ -193,15 +189,16 @@
       </div>
       <form onsubmit="handleCreatePost(event)" class="p-5 space-y-4 overflow-y-auto">
         <div class="relative rounded-2xl overflow-hidden bg-slate-100 dark:bg-zinc-800 aspect-[4/3] border border-dashed border-slate-300 dark:border-zinc-700 flex items-center justify-center">
-          <img id="create-preview-img" src="https://placehold.co/800x600/18181b/a855f7?text=Select+a+Photo" alt="Preview" class="w-full h-full object-cover" />
+          <img id="create-preview-img" src="https://placehold.co/800x600/18181b/a855f7?text=Select+Photo+or+Video" alt="Preview" class="w-full h-full object-cover" />
+          <video id="create-preview-video" controls class="hidden w-full h-full object-cover bg-black"></video>
           <label class="absolute bottom-3 right-3 cursor-pointer bg-black/70 hover:bg-black/85 text-white text-xs font-medium px-3.5 py-2 rounded-full backdrop-blur-md flex items-center gap-1.5">
-            <i data-lucide="upload" class="w-3.5 h-3.5"></i> Upload File
-            <input id="create-file-input" type="file" accept="image/*" class="hidden" onchange="handleCreateFileChange(event)" />
+            <i data-lucide="upload" class="w-3.5 h-3.5"></i> Upload Media
+            <input id="create-file-input" type="file" accept="image/*,video/*" class="hidden" onchange="handleCreateFileChange(event)" />
           </label>
         </div>
         <div>
-          <label class="block text-xs font-semibold text-slate-500 dark:text-zinc-400 mb-1">Or paste an Image URL</label>
-          <input id="create-url-input" type="url" oninput="previewUrlInput(this.value)" placeholder="https://images.unsplash.com/..." class="w-full rounded-xl bg-slate-100 dark:bg-zinc-800 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500" />
+          <label class="block text-xs font-semibold text-slate-500 dark:text-zinc-400 mb-1">Or paste an Image / Video URL</label>
+          <input id="create-url-input" type="url" oninput="previewUrlInput(this.value)" placeholder="https://images.unsplash.com/... or .mp4" class="w-full rounded-xl bg-slate-100 dark:bg-zinc-800 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500" />
         </div>
         <div>
           <label class="block text-xs font-semibold text-slate-500 dark:text-zinc-400 mb-1">Caption</label>
@@ -243,8 +240,57 @@
     </div>
   </div>
 
+  <!-- ==================== INCOMING CALL MODAL ==================== -->
+  <div id="incoming-call-modal" class="hidden fixed inset-0 z-[70] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-sm bg-zinc-900 border border-zinc-700 rounded-3xl p-6 text-center text-white space-y-5 shadow-2xl animate-fade-in">
+      <div class="w-16 h-16 mx-auto rounded-full kora-gradient flex items-center justify-center animate-pulse">
+        <i id="incoming-call-icon" data-lucide="phone-incoming" class="w-8 h-8"></i>
+      </div>
+      <div>
+        <p id="incoming-call-title" class="text-lg font-bold">Incoming Call</p>
+        <p id="incoming-call-sub" class="text-xs text-zinc-400 mt-1">Video call from @user</p>
+      </div>
+      <div class="flex items-center justify-center gap-4">
+        <button onclick="declineIncomingCall()" class="px-5 py-2.5 rounded-full bg-rose-600 hover:bg-rose-500 text-xs font-bold">Decline</button>
+        <button onclick="acceptIncomingCall()" class="px-5 py-2.5 rounded-full bg-emerald-600 hover:bg-emerald-500 text-xs font-bold">Accept</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== ACTIVE CALL OVERLAY ==================== -->
+  <div id="active-call-modal" class="hidden fixed inset-0 z-[70] bg-zinc-950/95 backdrop-blur-md flex flex-col justify-between p-4 sm:p-6 text-white">
+    <div class="flex items-center justify-between">
+      <div>
+        <p id="call-peer-name" class="text-base font-bold">Calling...</p>
+        <p id="call-status-text" class="text-xs text-emerald-400">Connecting...</p>
+      </div>
+      <button onclick="endCall(true)" class="px-4 py-2 rounded-full bg-rose-600 hover:bg-rose-500 text-xs font-bold flex items-center gap-1.5">
+        <i data-lucide="phone-off" class="w-4 h-4"></i> Hang Up
+      </button>
+    </div>
+
+    <div class="relative flex-1 my-4 grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+      <div class="md:col-span-9 h-full min-h-[300px] rounded-3xl overflow-hidden bg-zinc-900 border border-zinc-800 relative flex items-center justify-center">
+        <video id="remote-call-video" autoplay playsinline class="w-full h-full object-cover"></video>
+        <div id="call-audio-badge" class="hidden flex-col items-center gap-3">
+          <img id="call-peer-avatar" src="" class="w-28 h-28 rounded-full object-cover ring-4 ring-purple-500/50" />
+          <p class="text-sm font-semibold text-zinc-300">Audio Call Active</p>
+        </div>
+      </div>
+      <div class="md:col-span-3 h-44 md:h-64 rounded-3xl overflow-hidden bg-zinc-900 border border-zinc-800 relative flex items-center justify-center">
+        <video id="local-call-video" autoplay muted playsinline class="w-full h-full object-cover"></video>
+        <span class="absolute bottom-2 left-2 text-[11px] bg-black/60 px-2.5 py-0.5 rounded-full">You</span>
+      </div>
+    </div>
+
+    <div class="flex items-center justify-center gap-3">
+      <button id="call-mute-btn" onclick="toggleCallMute()" class="px-5 py-3 rounded-full bg-zinc-800 hover:bg-zinc-700 text-xs font-bold">Mute Mic</button>
+      <button id="call-cam-btn" onclick="toggleCallCamera()" class="px-5 py-3 rounded-full bg-zinc-800 hover:bg-zinc-700 text-xs font-bold">Turn Cam Off</button>
+    </div>
+  </div>
+
   <!-- ==================== TOAST CONTAINER ==================== -->
-  <div id="toast-container" class="fixed bottom-20 md:bottom-6 right-4 md:right-6 z-[60] flex flex-col gap-2 pointer-events-none"></div>
+  <div id="toast-container" class="fixed bottom-20 md:bottom-6 right-4 md:right-6 z-[80] flex flex-col gap-2 pointer-events-none"></div>
 
   <script>
     // ==================== SUPABASE INIT ====================
@@ -254,6 +300,14 @@
 
     const FALLBACK_AVATAR = 'https://placehold.co/150x150/6366f1/ffffff?text=K';
     const FALLBACK_POST = 'https://placehold.co/800x600/18181b/a855f7?text=KORA+Chat';
+
+    const QUICK_EMOJIS = ['😀','😂','❤️','🔥','👏','😍','🙌','🥳','😎','🤔','😭','🙏','✨','💯','🎉','👀'];
+    const QUICK_GIFS = [
+      { label: 'Wave', url: 'https://media.giphy.com/media/hvRJCLFzcasrR4ia7z/giphy.gif' },
+      { label: 'Fire', url: 'https://media.giphy.com/media/26AHONQ79FdWZhAI0/giphy.gif' },
+      { label: 'Laugh', url: 'https://media.giphy.com/media/10JhviFuU2gWD6/giphy.gif' },
+      { label: 'Heart', url: 'https://media.giphy.com/media/l0MYt5jPR6QX5pnqM/giphy.gif' }
+    ];
 
     const MATCH_PARTNERS = [
       { name: 'Amara K.', handle: '@amara.vibes', city: 'Nairobi, KE', interest: 'Music', img: 'https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?auto=format&fit=crop&w=700&q=80' },
@@ -274,16 +328,32 @@
       messages: [],
       searchQuery: '',
       createFile: null,
+      createMediaType: 'image',
+      chatPendingFile: null,
+      chatPendingType: 'text',
+      chatPendingPreview: '',
+      showEmojiPicker: false,
+      showGifPicker: false,
       realtimeChannel: null,
+      callChannel: null,
       // Live Match state
-      matchStatus: 'idle', // 'idle' | 'searching' | 'connected'
+      matchStatus: 'idle',
       matchPartner: null,
       matchInterest: 'All',
       matchRegion: 'Global',
       matchMessages: [],
       localStream: null,
       micOn: true,
-      camOn: true
+      camOn: true,
+      // WebRTC DM Call state
+      peerConnection: null,
+      callStream: null,
+      callPeer: null,
+      callType: 'video',
+      pendingCallOffer: null,
+      callMuted: false,
+      callCamOff: false,
+      iceQueue: []
     };
 
     // ==================== UTILITIES ====================
@@ -333,6 +403,11 @@
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#39;');
+    }
+
+    function isVideoUrl(url = '', mediaType = '') {
+      if (mediaType === 'video') return true;
+      return /\.(mp4|webm|ogg|mov)(\?|$)/i.test(url);
     }
 
     // ==================== AUTH LOGIC ====================
@@ -412,6 +487,7 @@
 
     async function handleLogout() {
       stopLocalWebcam();
+      endCall(false);
       await supabaseClient.auth.signOut();
       state.session = null;
       state.profile = null;
@@ -427,6 +503,7 @@
       await loadCurrentProfile();
       await Promise.all([loadPosts(), loadProfiles()]);
       setupRealtimeSubscriptions();
+      setupCallSignaling();
       renderNav();
       renderView();
       refreshIcons();
@@ -456,7 +533,7 @@
     async function loadPosts() {
       const { data, error } = await supabaseClient
         .from('posts')
-        .select('id, user_id, image_url, caption, likes_count, created_at, profiles(username, full_name, avatar_url)')
+        .select('id, user_id, image_url, media_type, caption, likes_count, created_at, profiles(username, full_name, avatar_url)')
         .order('created_at', { ascending: false });
       if (error) {
         showToast('Could not load posts: ' + error.message, true);
@@ -502,6 +579,13 @@
         .channel('kora-realtime')
         .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'posts' }, () => {
           loadPosts();
+        })
+        .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'posts' }, payload => {
+          const deletedId = payload.old?.id;
+          if (deletedId) {
+            state.posts = state.posts.filter(p => p.id !== deletedId);
+            if (state.currentView === 'home' || state.currentView === 'explore' || state.currentView === 'profile') renderView();
+          }
         })
         .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'posts' }, payload => {
           const updated = payload.new;
@@ -596,12 +680,21 @@
       if (state.currentView === 'messages') scrollChatBottom();
     }
 
-    // ==================== HOME FEED ====================
+    // ==================== HOME FEED & DELETE POST ====================
+    function renderPostMedia(post, cls = 'w-full max-h-[540px] object-cover') {
+      if (isVideoUrl(post.image_url, post.media_type)) {
+        return `<video src="${escapeHtml(post.image_url)}" controls playsinline preload="metadata" class="${cls} bg-black"></video>`;
+      }
+      return `<img src="${escapeHtml(post.image_url)}" onerror="this.src='${FALLBACK_POST}'" class="${cls}" />`;
+    }
+
     function renderHomeView() {
+      const uid = state.session?.user?.id;
       const postsHtml = state.posts.length
         ? state.posts.map(p => {
             const prof = p.profiles || {};
             const liked = state.likedPostIds.has(p.id);
+            const isOwner = p.user_id === uid;
             return `
               <article class="bg-white dark:bg-zinc-900/70 border border-slate-200 dark:border-zinc-800/80 rounded-3xl overflow-hidden shadow-sm animate-fade-in">
                 <div class="flex items-center justify-between px-4 py-3.5">
@@ -614,16 +707,21 @@
                       <p class="text-[11px] text-slate-500 dark:text-zinc-400">${formatTime(p.created_at)}</p>
                     </div>
                   </div>
+                  ${isOwner ? `
+                    <button onclick="deletePost('${p.id}')" title="Delete post" class="w-8 h-8 rounded-full text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 flex items-center justify-center transition">
+                      <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    </button>
+                  ` : ''}
                 </div>
                 <div class="bg-slate-100 dark:bg-zinc-800 overflow-hidden">
-                  <img src="${p.image_url}" onerror="this.src='${FALLBACK_POST}'" class="w-full max-h-[540px] object-cover" />
+                  ${renderPostMedia(p)}
                 </div>
                 <div class="px-4 pt-3.5 pb-4 space-y-2">
                   <div class="flex items-center gap-4">
                     <button onclick="toggleLike('${p.id}')" class="flex items-center gap-1.5 group">
                       <i data-lucide="heart" class="w-6 h-6 transition ${liked ? 'text-rose-500 fill-rose-500' : 'text-slate-700 dark:text-zinc-200 group-hover:text-rose-500'}"></i>
                     </button>
-                    <button onclick="navigate('messages')" class="text-slate-700 dark:text-zinc-200 hover:text-purple-500 transition">
+                    <button onclick="${isOwner ? `navigate('messages')` : `startChatWith('${p.user_id}')`}" class="text-slate-700 dark:text-zinc-200 hover:text-purple-500 transition">
                       <i data-lucide="send" class="w-5 h-5"></i>
                     </button>
                   </div>
@@ -637,7 +735,7 @@
           <div class="bg-white dark:bg-zinc-900/70 border border-slate-200 dark:border-zinc-800 rounded-3xl p-10 text-center space-y-3">
             <i data-lucide="image-plus" class="w-10 h-10 mx-auto text-purple-500"></i>
             <h3 class="font-bold text-base">No posts yet</h3>
-            <p class="text-xs text-slate-500 dark:text-zinc-400">Be the first to share a photo on KORA Chat!</p>
+            <p class="text-xs text-slate-500 dark:text-zinc-400">Be the first to share a photo or video on KORA Chat!</p>
             <button onclick="openCreateModal()" class="px-5 py-2.5 rounded-xl kora-gradient text-white text-xs font-semibold">Create First Post</button>
           </div>
         `;
@@ -654,7 +752,7 @@
                   <p class="text-xs text-slate-500 dark:text-zinc-400 truncate">@${escapeHtml(state.profile?.username || '')}</p>
                 </div>
               </div>
-              <button onclick="openCreateModal()" class="w-full py-2.5 rounded-xl kora-gradient text-white text-xs font-semibold">New KORA Post</button>
+              <button onclick="openCreateModal()" class="w-full py-2.5 rounded-xl kora-gradient text-white text-xs font-semibold">New Photo or Video</button>
             </div>
             <div class="bg-white dark:bg-zinc-900/70 border border-slate-200 dark:border-zinc-800 rounded-3xl p-5 space-y-3">
               <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">People on KORA</h3>
@@ -674,6 +772,23 @@
           </aside>
         </div>
       `;
+    }
+
+    async function deletePost(postId) {
+      if (!confirm('Delete this post permanently?')) return;
+      const post = state.posts.find(p => p.id === postId);
+      const { error } = await supabaseClient.from('posts').delete().eq('id', postId).eq('user_id', state.session.user.id);
+      if (error) return showToast('Could not delete post: ' + error.message, true);
+
+      // Best-effort storage cleanup if stored in 'posts' bucket
+      if (post?.image_url && post.image_url.includes('/storage/v1/object/public/posts/')) {
+        const path = post.image_url.split('/storage/v1/object/public/posts/')[1]?.split('?')[0];
+        if (path) await supabaseClient.storage.from('posts').remove([path]);
+      }
+
+      state.posts = state.posts.filter(p => p.id !== postId);
+      renderView();
+      showToast('Post deleted');
     }
 
     async function toggleLike(postId) {
@@ -705,34 +820,53 @@
               class="w-full sm:w-80 px-4 py-2.5 rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500" />
           </div>
           <div class="grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4">
-            ${filtered.map(p => `
-              <div onclick="navigate('home')" class="group relative aspect-square rounded-2xl overflow-hidden bg-zinc-800 cursor-pointer">
-                <img src="${p.image_url}" onerror="this.src='${FALLBACK_POST}'" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
-                <div class="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition flex items-center justify-center text-white text-xs font-bold gap-2">
-                  <span>@${escapeHtml(p.profiles?.username || 'user')}</span> • <span>❤️ ${p.likes_count || 0}</span>
+            ${filtered.map(p => {
+              const isVid = isVideoUrl(p.image_url, p.media_type);
+              return `
+                <div onclick="navigate('home')" class="group relative aspect-square rounded-2xl overflow-hidden bg-zinc-800 cursor-pointer">
+                  ${isVid
+                    ? `<video src="${escapeHtml(p.image_url)}" muted preload="metadata" class="w-full h-full object-cover"></video>`
+                    : `<img src="${escapeHtml(p.image_url)}" onerror="this.src='${FALLBACK_POST}'" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" />`
+                  }
+                  <div class="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition flex items-center justify-center text-white text-xs font-bold gap-2">
+                    <span>@${escapeHtml(p.profiles?.username || 'user')}</span> • <span>❤️ ${p.likes_count || 0}</span>
+                  </div>
                 </div>
-              </div>
-            `).join('') || '<p class="col-span-full text-center text-slate-500 py-12">No matching posts yet.</p>'}
+              `;
+            }).join('') || '<p class="col-span-full text-center text-slate-500 py-12">No matching posts yet.</p>'}
           </div>
         </div>
       `;
     }
 
-    // ==================== MESSAGES (REALTIME) ====================
+    // ==================== MESSAGES (REALTIME + MEDIA + CALLS) ====================
     async function startChatWith(userId) {
       const target = state.profilesList.find(u => u.id === userId);
       if (!target) return;
       state.activeChatUser = target;
       state.messages = [];
+      state.chatPendingFile = null;
+      state.chatPendingType = 'text';
+      state.chatPendingPreview = '';
+      state.showEmojiPicker = false;
+      state.showGifPicker = false;
       navigate('messages');
       await loadConversation(userId);
+    }
+
+    function renderMessageMedia(m) {
+      if (!m.media_url) return '';
+      if (m.media_type === 'video' || isVideoUrl(m.media_url, m.media_type)) {
+        return `<video src="${escapeHtml(m.media_url)}" controls playsinline preload="metadata" class="max-w-full max-h-64 rounded-xl mb-1.5 bg-black"></video>`;
+      }
+      return `<img src="${escapeHtml(m.media_url)}" onerror="this.style.display='none'" class="max-w-full max-h-64 rounded-xl object-cover mb-1.5" />`;
     }
 
     function renderMessagesView() {
       const active = state.activeChatUser;
       const uid = state.session?.user?.id;
       return `
-        <div class="bg-white dark:bg-zinc-900/80 border border-slate-200 dark:border-zinc-800 rounded-3xl overflow-hidden grid grid-cols-1 md:grid-cols-12 h-[78vh] min-h-[520px] shadow-sm animate-fade-in">
+        <div class="bg-white dark:bg-zinc-900/80 border border-slate-200 dark:border-zinc-800 rounded-3xl overflow-hidden grid grid-cols-1 md:grid-cols-12 h-[80vh] min-h-[540px] shadow-sm animate-fade-in">
           <div class="md:col-span-4 border-b md:border-b-0 md:border-r border-slate-200 dark:border-zinc-800 flex flex-col">
             <div class="p-4 border-b border-slate-200 dark:border-zinc-800 flex items-center justify-between">
               <h2 class="font-bold text-base kora-gradient-text">KORA Chat</h2>
@@ -751,36 +885,133 @@
             </div>
           </div>
 
-          <div class="md:col-span-8 flex flex-col h-full">
+          <div class="md:col-span-8 flex flex-col h-full relative">
             ${active ? `
-              <div class="p-4 border-b border-slate-200 dark:border-zinc-800 flex items-center gap-3">
-                <img src="${active.avatar_url || FALLBACK_AVATAR}" class="w-9 h-9 rounded-full object-cover" />
-                <div>
-                  <p class="text-sm font-bold leading-tight">${escapeHtml(active.full_name || active.username)}</p>
-                  <p class="text-[11px] text-emerald-500 font-medium">@${escapeHtml(active.username)} • Realtime</p>
+              <div class="p-4 border-b border-slate-200 dark:border-zinc-800 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3 min-w-0">
+                  <img src="${active.avatar_url || FALLBACK_AVATAR}" class="w-9 h-9 rounded-full object-cover shrink-0" />
+                  <div class="min-w-0">
+                    <p class="text-sm font-bold leading-tight truncate">${escapeHtml(active.full_name || active.username)}</p>
+                    <p class="text-[11px] text-emerald-500 font-medium">@${escapeHtml(active.username)} • Realtime</p>
+                  </div>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <button onclick="startDirectCall('audio')" title="Audio call" class="w-9 h-9 rounded-full bg-slate-100 dark:bg-zinc-800 hover:bg-purple-500/15 hover:text-purple-500 flex items-center justify-center transition">
+                    <i data-lucide="phone" class="w-4 h-4"></i>
+                  </button>
+                  <button onclick="startDirectCall('video')" title="Video call" class="w-9 h-9 rounded-full bg-slate-100 dark:bg-zinc-800 hover:bg-purple-500/15 hover:text-purple-500 flex items-center justify-center transition">
+                    <i data-lucide="video" class="w-4 h-4"></i>
+                  </button>
                 </div>
               </div>
+
               <div id="chat-messages-scroll" class="flex-1 overflow-y-auto p-4 space-y-3 bg-slate-50/60 dark:bg-zinc-950/40">
                 ${state.messages.length ? state.messages.map(m => {
                   const mine = m.sender_id === uid;
                   return `
                     <div class="flex flex-col ${mine ? 'items-end' : 'items-start'}">
-                      <div class="max-w-[78%] px-4 py-2.5 rounded-2xl text-sm shadow-sm ${
+                      <div class="max-w-[80%] px-3.5 py-2.5 rounded-2xl text-sm shadow-sm ${
                         mine ? 'kora-gradient text-white rounded-br-sm' : 'bg-white dark:bg-zinc-800 border border-slate-200/70 dark:border-zinc-700 rounded-bl-sm'
-                      }">${escapeHtml(m.content)}</div>
+                      }">
+                        ${renderMessageMedia(m)}
+                        ${m.content ? `<div>${escapeHtml(m.content)}</div>` : ''}
+                      </div>
                       <span class="text-[10px] text-slate-400 mt-1 px-1">${formatTime(m.created_at)}</span>
                     </div>
                   `;
                 }).join('') : '<p class="text-center text-xs text-slate-400 pt-10">Say hello to start the conversation! 👋</p>'}
               </div>
-              <form onsubmit="sendRealMessage(event)" class="p-3 border-t border-slate-200 dark:border-zinc-800 flex items-center gap-2">
-                <input id="chat-input" type="text" required placeholder="Message @${escapeHtml(active.username)}..." class="flex-1 bg-slate-100 dark:bg-zinc-800 rounded-full px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500" />
-                <button type="submit" class="px-5 py-2.5 rounded-full kora-gradient text-white text-sm font-semibold">Send</button>
+
+              ${state.showEmojiPicker ? `
+                <div class="px-3 py-2 border-t border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 flex flex-wrap gap-1.5">
+                  ${QUICK_EMOJIS.map(em => `<button type="button" onclick="insertChatEmoji('${em}')" class="text-lg hover:scale-125 transition px-1">${em}</button>`).join('')}
+                </div>
+              ` : ''}
+
+              ${state.showGifPicker ? `
+                <div class="px-3 py-2 border-t border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 grid grid-cols-4 gap-2">
+                  ${QUICK_GIFS.map(g => `
+                    <button type="button" onclick="selectGif('${g.url}')" class="group relative rounded-xl overflow-hidden aspect-video bg-zinc-800">
+                      <img src="${g.url}" alt="${g.label}" class="w-full h-full object-cover" />
+                      <span class="absolute bottom-0 inset-x-0 bg-black/60 text-[10px] text-white text-center">${g.label}</span>
+                    </button>
+                  `).join('')}
+                </div>
+              ` : ''}
+
+              ${state.chatPendingPreview ? `
+                <div class="px-3 py-2 border-t border-slate-200 dark:border-zinc-800 bg-slate-100/70 dark:bg-zinc-800/70 flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-2 text-xs font-medium">
+                    ${state.chatPendingType === 'video'
+                      ? `<video src="${state.chatPendingPreview}" class="w-12 h-12 rounded-lg object-cover bg-black"></video>`
+                      : `<img src="${state.chatPendingPreview}" class="w-12 h-12 rounded-lg object-cover" />`
+                    }
+                    <span>Attachment ready</span>
+                  </div>
+                  <button type="button" onclick="clearPendingChatMedia()" class="text-xs text-rose-500 font-bold">Remove</button>
+                </div>
+              ` : ''}
+
+              <form onsubmit="sendRealMessage(event)" class="p-3 border-t border-slate-200 dark:border-zinc-800 flex items-center gap-1.5">
+                <label title="Attach photo or video" class="cursor-pointer w-9 h-9 rounded-full bg-slate-100 dark:bg-zinc-800 hover:bg-slate-200 dark:hover:bg-zinc-700 flex items-center justify-center shrink-0">
+                  <i data-lucide="paperclip" class="w-4 h-4"></i>
+                  <input type="file" accept="image/*,video/*" class="hidden" onchange="handleChatFileChange(event)" />
+                </label>
+                <button type="button" onclick="toggleChatPicker('gif')" title="Send GIF" class="px-2.5 h-9 rounded-full bg-slate-100 dark:bg-zinc-800 text-[11px] font-extrabold shrink-0">GIF</button>
+                <button type="button" onclick="toggleChatPicker('emoji')" title="Emojis" class="w-9 h-9 rounded-full bg-slate-100 dark:bg-zinc-800 flex items-center justify-center shrink-0">
+                  <i data-lucide="smile" class="w-4 h-4"></i>
+                </button>
+                <input id="chat-input" type="text" placeholder="Message @${escapeHtml(active.username)}..." class="flex-1 min-w-0 bg-slate-100 dark:bg-zinc-800 rounded-full px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500" />
+                <button type="submit" class="px-4 py-2.5 rounded-full kora-gradient text-white text-sm font-semibold shrink-0">Send</button>
               </form>
             ` : '<div class="flex-1 flex items-center justify-center text-sm text-slate-400">Select a user on the left to start chatting.</div>'}
           </div>
         </div>
       `;
+    }
+
+    function toggleChatPicker(type) {
+      if (type === 'emoji') {
+        state.showEmojiPicker = !state.showEmojiPicker;
+        state.showGifPicker = false;
+      } else {
+        state.showGifPicker = !state.showGifPicker;
+        state.showEmojiPicker = false;
+      }
+      renderView();
+    }
+
+    function insertChatEmoji(em) {
+      const inp = document.getElementById('chat-input');
+      if (inp) { inp.value += em; inp.focus(); }
+      state.showEmojiPicker = false;
+      renderView();
+    }
+
+    function selectGif(url) {
+      state.chatPendingFile = null;
+      state.chatPendingType = 'gif';
+      state.chatPendingPreview = url;
+      state.showGifPicker = false;
+      renderView();
+    }
+
+    function handleChatFileChange(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      state.chatPendingFile = file;
+      state.chatPendingType = file.type.startsWith('video/') ? 'video' : 'image';
+      state.chatPendingPreview = URL.createObjectURL(file);
+      state.showEmojiPicker = false;
+      state.showGifPicker = false;
+      renderView();
+    }
+
+    function clearPendingChatMedia() {
+      state.chatPendingFile = null;
+      state.chatPendingType = 'text';
+      state.chatPendingPreview = '';
+      renderView();
     }
 
     function scrollChatBottom() {
@@ -791,18 +1022,226 @@
     async function sendRealMessage(e) {
       e.preventDefault();
       const input = document.getElementById('chat-input');
-      const content = input.value.trim();
-      if (!content || !state.activeChatUser) return;
-      input.value = '';
+      const content = (input?.value || '').trim();
+      if (!state.activeChatUser) return;
+      if (!content && !state.chatPendingFile && !state.chatPendingPreview) return;
+
+      let mediaUrl = null;
+      let mediaType = 'text';
+
+      if (state.chatPendingFile) {
+        const ext = (state.chatPendingFile.name.split('.').pop() || 'bin').toLowerCase();
+        const filePath = `${state.session.user.id}/${Date.now()}.${ext}`;
+        const { error: upErr } = await supabaseClient.storage.from('chat-media').upload(filePath, state.chatPendingFile);
+        if (upErr) return showToast('Media upload failed: ' + upErr.message, true);
+        const { data: pub } = supabaseClient.storage.from('chat-media').getPublicUrl(filePath);
+        mediaUrl = pub.publicUrl;
+        mediaType = state.chatPendingType;
+      } else if (state.chatPendingType === 'gif' && state.chatPendingPreview) {
+        mediaUrl = state.chatPendingPreview;
+        mediaType = 'gif';
+      }
+
+      if (input) input.value = '';
+      clearPendingChatMedia();
+
       const { error } = await supabaseClient.from('messages').insert({
         sender_id: state.session.user.id,
         receiver_id: state.activeChatUser.id,
-        content
+        content: content || null,
+        media_url: mediaUrl,
+        media_type: mediaType
       });
       if (error) showToast('Failed to send message: ' + error.message, true);
     }
 
-    // ==================== LIVE MATCH (RANDOM VIDEO CHAT) ====================
+    // ==================== 1-ON-1 WEBRTC AUDIO & VIDEO CALLS ====================
+    function setupCallSignaling() {
+      if (state.callChannel) supabaseClient.removeChannel(state.callChannel);
+      const uid = state.session.user.id;
+      state.callChannel = supabaseClient
+        .channel('kora-calls')
+        .on('broadcast', { event: 'call-signal' }, async ({ payload }) => {
+          if (!payload || payload.to !== uid) return;
+          if (payload.type === 'offer') {
+            state.pendingCallOffer = payload;
+            const caller = state.profilesList.find(u => u.id === payload.from) || { id: payload.from, username: payload.callerName || 'user', full_name: payload.callerName || 'User', avatar_url: FALLBACK_AVATAR };
+            state.callPeer = caller;
+            state.callType = payload.callType || 'video';
+            document.getElementById('incoming-call-title').textContent = `${payload.callType === 'audio' ? 'Audio' : 'Video'} Call`;
+            document.getElementById('incoming-call-sub').textContent = `From ${caller.full_name || caller.username}`;
+            document.getElementById('incoming-call-modal').classList.remove('hidden');
+            refreshIcons();
+          } else if (payload.type === 'answer' && state.peerConnection) {
+            await state.peerConnection.setRemoteDescription(new RTCSessionDescription(payload.sdp));
+            await flushIceQueue();
+            document.getElementById('call-status-text').textContent = 'Connected';
+          } else if (payload.type === 'ice' && payload.candidate) {
+            if (state.peerConnection && state.peerConnection.remoteDescription) {
+              await state.peerConnection.addIceCandidate(new RTCIceCandidate(payload.candidate)).catch(() => {});
+            } else {
+              state.iceQueue.push(payload.candidate);
+            }
+          } else if (payload.type === 'hangup') {
+            showToast('Call ended');
+            endCall(false);
+          }
+        })
+        .subscribe();
+    }
+
+    function createPeerConnection(peerId) {
+      const pc = new RTCPeerConnection({
+        iceServers: [{ urls: 'stun:stun.l.google.com:19302' }]
+      });
+      pc.onicecandidate = event => {
+        if (event.candidate) {
+          state.callChannel?.send({
+            type: 'broadcast',
+            event: 'call-signal',
+            payload: { type: 'ice', from: state.session.user.id, to: peerId, candidate: event.candidate }
+          });
+        }
+      };
+      pc.ontrack = event => {
+        const remoteVideo = document.getElementById('remote-call-video');
+        if (remoteVideo && event.streams?.[0]) {
+          remoteVideo.srcObject = event.streams[0];
+        }
+      };
+      state.peerConnection = pc;
+      return pc;
+    }
+
+    async function flushIceQueue() {
+      if (!state.peerConnection) return;
+      while (state.iceQueue.length) {
+        const c = state.iceQueue.shift();
+        await state.peerConnection.addIceCandidate(new RTCIceCandidate(c)).catch(() => {});
+      }
+    }
+
+    async function startDirectCall(callType) {
+      const peer = state.activeChatUser;
+      if (!peer) return showToast('Select someone to call first', true);
+      state.callPeer = peer;
+      state.callType = callType;
+      state.callMuted = false;
+      state.callCamOff = callType === 'audio';
+      state.iceQueue = [];
+
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: callType === 'video' });
+        state.callStream = stream;
+        openCallOverlay('Calling...');
+        const pc = createPeerConnection(peer.id);
+        stream.getTracks().forEach(t => pc.addTrack(t, stream));
+        const offer = await pc.createOffer();
+        await pc.setLocalDescription(offer);
+        state.callChannel?.send({
+          type: 'broadcast',
+          event: 'call-signal',
+          payload: {
+            type: 'offer',
+            from: state.session.user.id,
+            to: peer.id,
+            callerName: state.profile?.full_name || state.profile?.username,
+            callType,
+            sdp: offer
+          }
+        });
+      } catch (err) {
+        showToast('Camera/mic permission needed: ' + err.message, true);
+        endCall(false);
+      }
+    }
+
+    async function acceptIncomingCall() {
+      const offerPayload = state.pendingCallOffer;
+      document.getElementById('incoming-call-modal').classList.add('hidden');
+      if (!offerPayload) return;
+
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: offerPayload.callType === 'video' });
+        state.callStream = stream;
+        state.callMuted = false;
+        state.callCamOff = offerPayload.callType === 'audio';
+        openCallOverlay('Connected');
+
+        const pc = createPeerConnection(offerPayload.from);
+        stream.getTracks().forEach(t => pc.addTrack(t, stream));
+        await pc.setRemoteDescription(new RTCSessionDescription(offerPayload.sdp));
+        await flushIceQueue();
+        const answer = await pc.createAnswer();
+        await pc.setLocalDescription(answer);
+        state.callChannel?.send({
+          type: 'broadcast',
+          event: 'call-signal',
+          payload: { type: 'answer', from: state.session.user.id, to: offerPayload.from, sdp: answer }
+        });
+      } catch (err) {
+        showToast('Could not accept call: ' + err.message, true);
+        endCall(true);
+      }
+    }
+
+    function declineIncomingCall() {
+      const offerPayload = state.pendingCallOffer;
+      document.getElementById('incoming-call-modal').classList.add('hidden');
+      if (offerPayload) {
+        state.callChannel?.send({
+          type: 'broadcast',
+          event: 'call-signal',
+          payload: { type: 'hangup', from: state.session.user.id, to: offerPayload.from }
+        });
+      }
+      state.pendingCallOffer = null;
+    }
+
+    function openCallOverlay(statusText) {
+      document.getElementById('active-call-modal').classList.remove('hidden');
+      document.getElementById('call-peer-name').textContent = state.callPeer?.full_name || state.callPeer?.username || 'User';
+      document.getElementById('call-status-text').textContent = statusText;
+      document.getElementById('call-peer-avatar').src = state.callPeer?.avatar_url || FALLBACK_AVATAR;
+      const isAudio = state.callType === 'audio';
+      document.getElementById('remote-call-video').classList.toggle('hidden', isAudio);
+      document.getElementById('call-audio-badge').classList.toggle('hidden', !isAudio);
+      document.getElementById('call-audio-badge').classList.toggle('flex', isAudio);
+      const localVid = document.getElementById('local-call-video');
+      localVid.srcObject = state.callStream;
+      refreshIcons();
+    }
+
+    function toggleCallMute() {
+      state.callMuted = !state.callMuted;
+      state.callStream?.getAudioTracks().forEach(t => { t.enabled = !state.callMuted; });
+      document.getElementById('call-mute-btn').textContent = state.callMuted ? 'Unmute Mic' : 'Mute Mic';
+    }
+
+    function toggleCallCamera() {
+      state.callCamOff = !state.callCamOff;
+      state.callStream?.getVideoTracks().forEach(t => { t.enabled = !state.callCamOff; });
+      document.getElementById('call-cam-btn').textContent = state.callCamOff ? 'Turn Cam On' : 'Turn Cam Off';
+    }
+
+    function endCall(notifyPeer = true) {
+      if (notifyPeer && state.callPeer) {
+        state.callChannel?.send({
+          type: 'broadcast',
+          event: 'call-signal',
+          payload: { type: 'hangup', from: state.session?.user?.id, to: state.callPeer.id }
+        });
+      }
+      if (state.peerConnection) { state.peerConnection.close(); state.peerConnection = null; }
+      if (state.callStream) { state.callStream.getTracks().forEach(t => t.stop()); state.callStream = null; }
+      state.callPeer = null;
+      state.pendingCallOffer = null;
+      state.iceQueue = [];
+      document.getElementById('active-call-modal').classList.add('hidden');
+      document.getElementById('incoming-call-modal').classList.add('hidden');
+    }
+
+    // ==================== LIVE MATCH ====================
     function renderLiveMatchView() {
       const interests = ['All', 'Music', 'Tech', 'Travel', 'Gaming'];
       const regions = ['Global', 'Africa', 'Europe', 'Americas'];
@@ -826,7 +1265,6 @@
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
             <div class="lg:col-span-8 space-y-3">
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <!-- Remote Partner Feed -->
                 <div class="relative aspect-[4/5] sm:aspect-square rounded-3xl overflow-hidden bg-zinc-900 border border-zinc-800 flex items-center justify-center">
                   <div id="emoji-burst-layer" class="pointer-events-none absolute inset-0 z-20 overflow-hidden"></div>
                   ${state.matchStatus === 'idle' ? `
@@ -853,13 +1291,12 @@
                       </div>
                       <div class="flex gap-1.5">
                         <button onclick="showToast('Followed ${state.matchPartner.name}!')" class="px-2.5 py-1 rounded-lg bg-purple-500 text-[10px] font-bold">Follow</button>
-                        <button onclick="showToast('Report submitted for review')" class="px-2 py-1 rounded-lg bg-white/15 text-[10px]">Report</button>
+                        <button onclick="showToast('Report submitted for review')" class="px-2.5 py-1 rounded-lg bg-white/15 text-[10px]">Report</button>
                       </div>
                     </div>
                   `}
                 </div>
 
-                <!-- Local Webcam Feed -->
                 <div class="relative aspect-[4/5] sm:aspect-square rounded-3xl overflow-hidden bg-zinc-900 border border-zinc-800 flex items-center justify-center">
                   <video id="local-video-el" autoplay muted playsinline class="w-full h-full object-cover ${state.localStream && state.camOn ? '' : 'hidden'}"></video>
                   <img src="${state.profile?.avatar_url || FALLBACK_AVATAR}" class="w-full h-full object-cover opacity-80 ${state.localStream && state.camOn ? 'hidden' : ''}" />
@@ -867,7 +1304,6 @@
                 </div>
               </div>
 
-              <!-- Controls -->
               <div class="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-2xl p-3 flex flex-wrap items-center justify-center gap-2.5">
                 <button onclick="startOrNextMatch()" class="px-5 py-2.5 rounded-xl kora-gradient text-white text-xs font-bold shadow-md">${state.matchStatus === 'idle' ? 'Start Match' : 'Next Match'}</button>
                 <button onclick="stopMatch()" class="px-4 py-2.5 rounded-xl bg-rose-500/15 text-rose-500 text-xs font-bold">Stop</button>
@@ -876,7 +1312,6 @@
               </div>
             </div>
 
-            <!-- In-Call Chat -->
             <div class="lg:col-span-4 bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-3xl flex flex-col h-[420px] lg:h-auto overflow-hidden">
               <div class="p-3.5 border-b border-slate-200 dark:border-zinc-800 flex items-center justify-between">
                 <span class="text-xs font-bold">Match Chat</span>
@@ -907,9 +1342,7 @@
         state.localStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
         const v = document.getElementById('local-video-el');
         if (v) v.srcObject = state.localStream;
-      } catch {
-        // Gracefully fallback to avatar if webcam denied
-      }
+      } catch {}
     }
 
     function stopLocalWebcam() {
@@ -974,7 +1407,7 @@
         <div class="max-w-xl mx-auto space-y-4 animate-fade-in">
           <h1 class="text-2xl font-extrabold tracking-tight">Notifications</h1>
           <div class="bg-white dark:bg-zinc-900/70 border border-slate-200 dark:border-zinc-800 rounded-3xl p-6 text-center text-sm text-slate-500">
-            You're all caught up! Real-time post updates and messages will notify you here.
+            You're all caught up! Real-time post updates, messages, and calls will notify you here.
           </div>
         </div>
       `;
@@ -1004,11 +1437,20 @@
           </div>
 
           <div class="grid grid-cols-3 gap-2 sm:gap-4">
-            ${myPosts.length ? myPosts.map(p => `
-              <div onclick="navigate('home')" class="aspect-square rounded-2xl overflow-hidden bg-zinc-800 cursor-pointer">
-                <img src="${p.image_url}" onerror="this.src='${FALLBACK_POST}'" class="w-full h-full object-cover hover:scale-105 transition" />
-              </div>
-            `).join('') : '<p class="col-span-full text-center text-xs text-slate-400 py-10">You haven’t posted yet.</p>'}
+            ${myPosts.length ? myPosts.map(p => {
+              const isVid = isVideoUrl(p.image_url, p.media_type);
+              return `
+                <div class="group relative aspect-square rounded-2xl overflow-hidden bg-zinc-800">
+                  ${isVid
+                    ? `<video src="${escapeHtml(p.image_url)}" controls preload="metadata" class="w-full h-full object-cover"></video>`
+                    : `<img src="${escapeHtml(p.image_url)}" onerror="this.src='${FALLBACK_POST}'" class="w-full h-full object-cover" />`
+                  }
+                  <button onclick="deletePost('${p.id}')" title="Delete post" class="absolute top-2 right-2 w-8 h-8 rounded-full bg-black/65 hover:bg-rose-600 text-white flex items-center justify-center transition">
+                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                  </button>
+                </div>
+              `;
+            }).join('') : '<p class="col-span-full text-center text-xs text-slate-400 py-10">You haven’t posted yet.</p>'}
           </div>
         </div>
       `;
@@ -1017,28 +1459,59 @@
     // ==================== CREATE POST MODAL ====================
     function openCreateModal() {
       state.createFile = null;
+      state.createMediaType = 'image';
       document.getElementById('create-file-input').value = '';
       document.getElementById('create-url-input').value = '';
       document.getElementById('create-caption').value = '';
-      document.getElementById('create-preview-img').src = 'https://placehold.co/800x600/18181b/a855f7?text=Select+a+Photo';
+      const img = document.getElementById('create-preview-img');
+      const vid = document.getElementById('create-preview-video');
+      vid.pause(); vid.src = ''; vid.classList.add('hidden');
+      img.src = 'https://placehold.co/800x600/18181b/a855f7?text=Select+Photo+or+Video';
+      img.classList.remove('hidden');
       document.getElementById('create-modal').classList.remove('hidden');
       refreshIcons();
     }
-    function closeCreateModal() { document.getElementById('create-modal').classList.add('hidden'); }
+    function closeCreateModal() {
+      document.getElementById('create-preview-video')?.pause();
+      document.getElementById('create-modal').classList.add('hidden');
+    }
 
     function handleCreateFileChange(e) {
-      const file = e.target.files[0];
+      const file = e.target.files?.[0];
       if (!file) return;
       state.createFile = file;
-      const reader = new FileReader();
-      reader.onload = ev => { document.getElementById('create-preview-img').src = ev.target.result; };
-      reader.readAsDataURL(file);
+      const isVid = file.type.startsWith('video/');
+      state.createMediaType = isVid ? 'video' : 'image';
+      const url = URL.createObjectURL(file);
+      const img = document.getElementById('create-preview-img');
+      const vid = document.getElementById('create-preview-video');
+      if (isVid) {
+        img.classList.add('hidden');
+        vid.src = url;
+        vid.classList.remove('hidden');
+      } else {
+        vid.pause(); vid.classList.add('hidden');
+        img.src = url;
+        img.classList.remove('hidden');
+      }
     }
 
     function previewUrlInput(url) {
-      if (url.trim()) {
-        state.createFile = null;
-        document.getElementById('create-preview-img').src = url.trim();
+      const trimmed = url.trim();
+      if (!trimmed) return;
+      state.createFile = null;
+      const isVid = isVideoUrl(trimmed, '');
+      state.createMediaType = isVid ? 'video' : 'image';
+      const img = document.getElementById('create-preview-img');
+      const vid = document.getElementById('create-preview-video');
+      if (isVid) {
+        img.classList.add('hidden');
+        vid.src = trimmed;
+        vid.classList.remove('hidden');
+      } else {
+        vid.pause(); vid.classList.add('hidden');
+        img.src = trimmed;
+        img.classList.remove('hidden');
       }
     }
 
@@ -1049,9 +1522,10 @@
 
       let imageUrl = document.getElementById('create-url-input').value.trim();
       const caption = document.getElementById('create-caption').value.trim();
+      let mediaType = state.createMediaType || (isVideoUrl(imageUrl, '') ? 'video' : 'image');
 
       if (state.createFile) {
-        const ext = state.createFile.name.split('.').pop();
+        const ext = (state.createFile.name.split('.').pop() || 'bin').toLowerCase();
         const filePath = `${state.session.user.id}/${Date.now()}.${ext}`;
         const { error: upErr } = await supabaseClient.storage.from('posts').upload(filePath, state.createFile);
         if (upErr) {
@@ -1060,16 +1534,18 @@
         }
         const { data: pub } = supabaseClient.storage.from('posts').getPublicUrl(filePath);
         imageUrl = pub.publicUrl;
+        mediaType = state.createFile.type.startsWith('video/') ? 'video' : 'image';
       }
 
       if (!imageUrl) {
         btn.disabled = false; btn.textContent = 'Publish to KORA Feed';
-        return showToast('Please upload a photo or paste an image URL.', true);
+        return showToast('Please upload a photo/video or paste a URL.', true);
       }
 
       const { error } = await supabaseClient.from('posts').insert({
         user_id: state.session.user.id,
         image_url: imageUrl,
+        media_type: mediaType,
         caption
       });
 
