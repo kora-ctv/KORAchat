@@ -345,12 +345,12 @@
 
     // Built-in short videos for the Pulse (short-video) tab & mixed feed
     const SAMPLE_VIDEOS = [
-      'https://assets.mixkit.co/videos/preview/mixkit-waves-in-the-water-1164-large.mp4',
-      'https://assets.mixkit.co/videos/preview/mixkit-young-woman-taking-photos-in-the-city-42945-large.mp4',
-      'https://assets.mixkit.co/videos/preview/mixkit-man-dancing-under-changing-lights-1240-large.mp4',
-      'https://assets.mixkit.co/videos/preview/mixkit-tree-with-yellow-flowers-1173-large.mp4',
-      'https://assets.mixkit.co/videos/preview/mixkit-driving-down-a-country-road-at-sunset-40275-large.mp4',
-      'https://assets.mixkit.co/videos/preview/mixkit-friends-laughing-together-at-a-cafe-42934-large.mp4'
+      'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4',
+      'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4',
+      'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerFun.mp4',
+      'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerJoy.mp4',
+      'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerMeltdowns.mp4',
+      'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/WeAreGoingOnBullrun.mp4'
     ];
 
     const SAMPLE_IMAGES = [
@@ -825,6 +825,7 @@
       refreshIcons();
       if (state.currentView === 'messages') scrollChatBottom();
       if (state.currentView === 'groups') scrollGroupBottom();
+      if (state.currentView === 'pulse') setupPulseAutoplay();
     }
 
     // ==================== PULSE (SHORT VIDEOS) ====================
@@ -843,48 +844,83 @@
 
     function renderPulseView() {
       const videos = getPulseVideos();
-      if (state.pulseIndex >= videos.length) state.pulseIndex = 0;
-      const item = videos[state.pulseIndex];
-
       return `
-        <div class="max-w-md mx-auto space-y-4 animate-fade-in">
+        <div class="max-w-md mx-auto space-y-3 animate-fade-in">
           <div class="flex items-center justify-between">
             <div>
               <h1 class="text-2xl font-extrabold tracking-tight kora-gradient-text">Pulse</h1>
-              <p class="text-xs text-slate-500 dark:text-zinc-400">Short videos from KORA creators</p>
+              <p class="text-xs text-slate-500 dark:text-zinc-400">Swipe up or down to watch the next reel</p>
             </div>
             <button onclick="openCreateModal()" class="px-3.5 py-2 rounded-xl kora-gradient text-white text-xs font-bold">Post Video</button>
           </div>
 
-          <div class="relative aspect-[9/15] max-h-[72vh] w-full rounded-3xl overflow-hidden bg-black border border-zinc-800 shadow-2xl">
-            <video src="${escapeHtml(item.url)}" controls autoplay loop playsinline ${state.pulseMuted ? 'muted' : ''}
-              onerror="this.poster='${FALLBACK_POST}';"
-              class="w-full h-full object-cover"></video>
-            <button type="button" onclick="state.pulseMuted=!state.pulseMuted; renderView();"
-              class="absolute top-3 right-3 px-3 py-1.5 rounded-full bg-black/65 text-white text-[11px] font-bold backdrop-blur">
-              ${state.pulseMuted ? 'Unmute' : 'Muted'}
-            </button>
-            <div class="absolute bottom-0 inset-x-0 p-4 bg-gradient-to-t from-black/85 via-black/40 to-transparent text-white flex items-end justify-between gap-3">
-              <div class="min-w-0">
-                <p class="text-sm font-bold truncate">@${escapeHtml(item.creator)}</p>
-                <p class="text-xs text-white/85 line-clamp-2 mt-0.5">${escapeHtml(item.caption)}</p>
-              </div>
-              <div class="flex flex-col items-center gap-2 shrink-0">
-                <button onclick="showToast('Liked @${escapeHtml(item.creator)}')" class="w-10 h-10 rounded-full bg-white/15 backdrop-blur flex items-center justify-center">
-                  <i data-lucide="heart" class="w-5 h-5 text-rose-400"></i>
-                </button>
-                <span class="text-[11px] font-bold">${item.likes}</span>
-              </div>
-            </div>
-          </div>
+          <div id="pulse-feed-container" class="h-[74vh] w-full overflow-y-scroll snap-y snap-mandatory no-scrollbar rounded-3xl bg-black border border-zinc-800 shadow-2xl">
+            ${videos.map((item, idx) => `
+              <div class="pulse-slide relative h-full w-full snap-start snap-always flex items-center justify-center bg-black" data-pulse-index="${idx}">
+                <video
+                  class="pulse-video w-full h-full object-cover"
+                  src="${escapeHtml(item.url)}"
+                  autoplay
+                  loop
+                  playsinline
+                  ${state.pulseMuted ? 'muted' : ''}
+                  preload="auto"
+                  poster="${FALLBACK_POST}"
+                  onclick="this.paused ? this.play() : this.pause();"
+                ></video>
 
-          <div class="flex items-center justify-between gap-3">
-            <button onclick="prevPulse()" class="flex-1 py-2.5 rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-xs font-bold">Previous Video</button>
-            <span class="text-xs text-slate-500 font-semibold">${state.pulseIndex + 1} / ${videos.length}</span>
-            <button onclick="nextPulse()" class="flex-1 py-2.5 rounded-2xl kora-gradient text-white text-xs font-bold">Next Video</button>
+                <button type="button" onclick="togglePulseMute(event)"
+                  class="pulse-mute-btn absolute top-3 right-3 px-3 py-1.5 rounded-full bg-black/65 text-white text-[11px] font-bold backdrop-blur">
+                  ${state.pulseMuted ? 'Unmute' : 'Sound On'}
+                </button>
+
+                <div class="pointer-events-none absolute bottom-0 inset-x-0 p-4 bg-gradient-to-t from-black/85 via-black/40 to-transparent text-white flex items-end justify-between gap-3">
+                  <div class="min-w-0">
+                    <p class="text-sm font-bold truncate">@${escapeHtml(item.creator)}</p>
+                    <p class="text-xs text-white/85 line-clamp-2 mt-0.5">${escapeHtml(item.caption)}</p>
+                  </div>
+                  <div class="pointer-events-auto flex flex-col items-center gap-2 shrink-0">
+                    <button onclick="showToast('Liked @${escapeHtml(item.creator)}')" class="w-10 h-10 rounded-full bg-white/15 backdrop-blur flex items-center justify-center">
+                      <i data-lucide="heart" class="w-5 h-5 text-rose-400"></i>
+                    </button>
+                    <span class="text-[11px] font-bold">${item.likes}</span>
+                  </div>
+                </div>
+              </div>
+            `).join('')}
           </div>
         </div>
       `;
+    }
+
+    function togglePulseMute(e) {
+      e.stopPropagation();
+      state.pulseMuted = !state.pulseMuted;
+      document.querySelectorAll('.pulse-video').forEach(v => { v.muted = state.pulseMuted; });
+      document.querySelectorAll('.pulse-mute-btn').forEach(b => { b.textContent = state.pulseMuted ? 'Unmute' : 'Sound On'; });
+    }
+
+    let pulseObserver = null;
+    function setupPulseAutoplay() {
+      const container = document.getElementById('pulse-feed-container');
+      if (!container) return;
+      if (pulseObserver) pulseObserver.disconnect();
+      const vids = [...container.querySelectorAll('.pulse-video')];
+      if (!vids.length) return;
+
+      pulseObserver = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+          const vid = entry.target;
+          if (entry.isIntersecting && entry.intersectionRatio >= 0.65) {
+            vid.muted = state.pulseMuted;
+            vid.play().catch(() => {});
+          } else {
+            vid.pause();
+          }
+        });
+      }, { root: container, threshold: [0.65] });
+
+      vids.forEach(v => pulseObserver.observe(v));
     }
 
     function prevPulse() {
@@ -1075,7 +1111,7 @@
     // ==================== HOME FEED & DELETE POST ====================
     function renderPostMedia(post, cls = 'w-full max-h-[540px] object-cover') {
       if (isVideoUrl(post.image_url, post.media_type)) {
-        return `<video src="${escapeHtml(post.image_url)}" controls playsinline preload="metadata" class="${cls} bg-black"></video>`;
+        return `<video src="${escapeHtml(post.image_url)}" controls muted playsinline preload="auto" poster="${FALLBACK_POST}" class="${cls} bg-black"></video>`;
       }
       return `<img src="${escapeHtml(post.image_url)}" onerror="this.src='${FALLBACK_POST}'" class="${cls}" />`;
     }
