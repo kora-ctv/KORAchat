@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+html_content = r"""<!DOCTYPE html>
 <html lang="en" class="dark">
 <head>
   <meta charset="UTF-8" />
@@ -240,6 +240,31 @@
     </div>
   </div>
 
+  <!-- ==================== CREATE GROUP MODAL ==================== -->
+  <div id="create-group-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-white dark:bg-zinc-900 rounded-3xl border border-slate-200 dark:border-zinc-800 shadow-2xl overflow-hidden animate-fade-in">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-slate-200 dark:border-zinc-800">
+        <h2 class="text-base font-bold">Create a Group</h2>
+        <button onclick="closeCreateGroupModal()" class="w-8 h-8 rounded-full hover:bg-slate-100 dark:hover:bg-zinc-800 flex items-center justify-center">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form onsubmit="handleCreateGroup(event)" class="p-5 space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 dark:text-zinc-400 mb-1">Group Name</label>
+          <input id="group-name-input" type="text" required placeholder="e.g. Kampala Creators" class="w-full rounded-xl bg-slate-100 dark:bg-zinc-800 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 dark:text-zinc-400 mb-1">Add Members</label>
+          <div id="group-member-list" class="max-h-44 overflow-y-auto space-y-1.5 rounded-xl bg-slate-100/70 dark:bg-zinc-800/70 p-2.5"></div>
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-xl kora-gradient text-white font-semibold text-sm shadow-lg shadow-purple-500/25 hover:opacity-95 transition">
+          Create Group
+        </button>
+      </form>
+    </div>
+  </div>
+
   <!-- ==================== INCOMING CALL MODAL ==================== -->
   <div id="incoming-call-modal" class="hidden fixed inset-0 z-[70] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="w-full max-w-sm bg-zinc-900 border border-zinc-700 rounded-3xl p-6 text-center text-white space-y-5 shadow-2xl animate-fade-in">
@@ -309,6 +334,31 @@
       { label: 'Heart', url: 'https://media.giphy.com/media/l0MYt5jPR6QX5pnqM/giphy.gif' }
     ];
 
+    // Built-in short videos for the Pulse (short-video) tab
+    const SEED_PULSE_VIDEOS = [
+      {
+        id: 'seed-1',
+        creator: 'kora.studio',
+        caption: 'Golden hour waves & chill beats 🌊✨',
+        url: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4',
+        likes: 128
+      },
+      {
+        id: 'seed-2',
+        creator: 'kampala.lens',
+        caption: 'Weekend roadtrip preview — full cut dropping soon 🚗🔥',
+        url: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4',
+        likes: 94
+      },
+      {
+        id: 'seed-3',
+        creator: 'pulse.creators',
+        caption: 'Quick edit test on KORA Pulse 🎬',
+        url: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerFun.mp4',
+        likes: 215
+      }
+    ];
+
     const MATCH_PARTNERS = [
       { name: 'Amara K.', handle: '@amara.vibes', city: 'Nairobi, KE', interest: 'Music', img: 'https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?auto=format&fit=crop&w=700&q=80' },
       { name: 'Liam Chen', handle: '@liam.creates', city: 'Toronto, CA', interest: 'Tech', img: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=700&q=80' },
@@ -336,6 +386,13 @@
       showGifPicker: false,
       realtimeChannel: null,
       callChannel: null,
+      // Groups (persisted locally + synced via Broadcast for live group chat)
+      groups: [],
+      activeGroupId: null,
+      groupMessagesById: {},
+      groupChannel: null,
+      // Pulse (short-form videos)
+      pulseIndex: 0,
       // Live Match state
       matchStatus: 'idle',
       matchPartner: null,
@@ -500,10 +557,12 @@
       document.getElementById('auth-screen').classList.add('hidden');
       document.getElementById('app-shell').classList.remove('hidden');
 
+      initGroupsState();
       await loadCurrentProfile();
       await Promise.all([loadPosts(), loadProfiles()]);
       setupRealtimeSubscriptions();
       setupCallSignaling();
+      setupGroupChannel();
       renderNav();
       renderView();
       refreshIcons();
@@ -540,7 +599,7 @@
         return;
       }
       state.posts = data || [];
-      if (state.currentView === 'home' || state.currentView === 'explore' || state.currentView === 'profile') {
+      if (state.currentView === 'home' || state.currentView === 'explore' || state.currentView === 'profile' || state.currentView === 'pulse') {
         renderView();
       }
     }
@@ -628,9 +687,11 @@
     function renderNav() {
       const items = [
         { id: 'home', label: 'Home', icon: 'home' },
+        { id: 'pulse', label: 'Pulse', icon: 'clapperboard' },
         { id: 'explore', label: 'Explore', icon: 'compass' },
-        { id: 'live', label: 'Live Match', icon: 'video' },
+        { id: 'groups', label: 'Groups', icon: 'users' },
         { id: 'messages', label: 'Messages', icon: 'message-circle' },
+        { id: 'live', label: 'Live Match', icon: 'video' },
         { id: 'create', label: 'Create', icon: 'plus-square' },
         { id: 'notifications', label: 'Notifications', icon: 'bell' },
         { id: 'profile', label: 'Profile', icon: 'user' }
@@ -653,10 +714,10 @@
 
       const mItems = [
         { id: 'home', icon: 'home' },
-        { id: 'live', icon: 'video' },
+        { id: 'pulse', icon: 'clapperboard' },
         { id: 'create', icon: 'plus', special: true },
-        { id: 'messages', icon: 'message-circle' },
-        { id: 'profile', icon: 'user' }
+        { id: 'groups', icon: 'users' },
+        { id: 'messages', icon: 'message-circle' }
       ];
       document.getElementById('mobile-nav').innerHTML = mItems.map(it =>
         it.special
@@ -670,7 +731,9 @@
       const container = document.getElementById('app-view');
       switch (state.currentView) {
         case 'home': container.innerHTML = renderHomeView(); break;
+        case 'pulse': container.innerHTML = renderPulseView(); break;
         case 'explore': container.innerHTML = renderExploreView(); break;
+        case 'groups': container.innerHTML = renderGroupsView(); break;
         case 'live': container.innerHTML = renderLiveMatchView(); break;
         case 'messages': container.innerHTML = renderMessagesView(); break;
         case 'notifications': container.innerHTML = renderNotificationsView(); break;
@@ -678,6 +741,245 @@
       }
       refreshIcons();
       if (state.currentView === 'messages') scrollChatBottom();
+      if (state.currentView === 'groups') scrollGroupBottom();
+    }
+
+    // ==================== PULSE (SHORT VIDEOS, NOT NAMED REELS) ====================
+    function getPulseVideos() {
+      const userVideos = state.posts
+        .filter(p => isVideoUrl(p.image_url, p.media_type))
+        .map(p => ({
+          id: p.id,
+          creator: p.profiles?.username || 'kora_user',
+          caption: p.caption || 'New KORA video',
+          url: p.image_url,
+          likes: p.likes_count || 0
+        }));
+      return [...userVideos, ...SEED_PULSE_VIDEOS];
+    }
+
+    function renderPulseView() {
+      const videos = getPulseVideos();
+      if (state.pulseIndex >= videos.length) state.pulseIndex = 0;
+      const item = videos[state.pulseIndex];
+
+      return `
+        <div class="max-w-md mx-auto space-y-4 animate-fade-in">
+          <div class="flex items-center justify-between">
+            <div>
+              <h1 class="text-2xl font-extrabold tracking-tight kora-gradient-text">Pulse</h1>
+              <p class="text-xs text-slate-500 dark:text-zinc-400">Short videos from KORA creators</p>
+            </div>
+            <button onclick="openCreateModal()" class="px-3.5 py-2 rounded-xl kora-gradient text-white text-xs font-bold">Post Video</button>
+          </div>
+
+          <div class="relative aspect-[9/15] max-h-[72vh] w-full rounded-3xl overflow-hidden bg-black border border-zinc-800 shadow-2xl">
+            <video src="${escapeHtml(item.url)}" controls autoplay loop playsinline class="w-full h-full object-cover"></video>
+            <div class="absolute bottom-0 inset-x-0 p-4 bg-gradient-to-t from-black/85 via-black/40 to-transparent text-white flex items-end justify-between gap-3">
+              <div class="min-w-0">
+                <p class="text-sm font-bold truncate">@${escapeHtml(item.creator)}</p>
+                <p class="text-xs text-white/85 line-clamp-2 mt-0.5">${escapeHtml(item.caption)}</p>
+              </div>
+              <div class="flex flex-col items-center gap-2 shrink-0">
+                <button onclick="showToast('Liked @${escapeHtml(item.creator)}')" class="w-10 h-10 rounded-full bg-white/15 backdrop-blur flex items-center justify-center">
+                  <i data-lucide="heart" class="w-5 h-5 text-rose-400"></i>
+                </button>
+                <span class="text-[11px] font-bold">${item.likes}</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between gap-3">
+            <button onclick="prevPulse()" class="flex-1 py-2.5 rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-xs font-bold">Previous Video</button>
+            <span class="text-xs text-slate-500 font-semibold">${state.pulseIndex + 1} / ${videos.length}</span>
+            <button onclick="nextPulse()" class="flex-1 py-2.5 rounded-2xl kora-gradient text-white text-xs font-bold">Next Video</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function prevPulse() {
+      const len = getPulseVideos().length;
+      state.pulseIndex = (state.pulseIndex - 1 + len) % len;
+      renderView();
+    }
+
+    function nextPulse() {
+      const len = getPulseVideos().length;
+      state.pulseIndex = (state.pulseIndex + 1) % len;
+      renderView();
+    }
+
+    // ==================== GROUPS SECTION ====================
+    function initGroupsState() {
+      const storageKey = 'kora_groups_v1';
+      try {
+        const saved = JSON.parse(localStorage.getItem(storageKey) || 'null');
+        if (saved?.groups?.length) {
+          state.groups = saved.groups;
+          state.groupMessagesById = saved.messages || {};
+          state.activeGroupId = saved.groups[0].id;
+          return;
+        }
+      } catch {}
+      const defaultGroup = { id: 'grp-kora-lounge', name: 'KORA Lounge', members: [] };
+      state.groups = [defaultGroup];
+      state.activeGroupId = defaultGroup.id;
+      state.groupMessagesById = {
+        'grp-kora-lounge': [
+          { sender: 'KORA Bot', text: 'Welcome to KORA Lounge! Create a group or drop a message.', time: new Date().toISOString() }
+        ]
+      };
+      persistGroups();
+    }
+
+    function persistGroups() {
+      try {
+        localStorage.setItem('kora_groups_v1', JSON.stringify({
+          groups: state.groups,
+          messages: state.groupMessagesById
+        }));
+      } catch {}
+    }
+
+    function setupGroupChannel() {
+      if (state.groupChannel) supabaseClient.removeChannel(state.groupChannel);
+      state.groupChannel = supabaseClient
+        .channel('kora-groups-chat')
+        .on('broadcast', { event: 'group-msg' }, ({ payload }) => {
+          if (!payload?.groupId) return;
+          if (!state.groupMessagesById[payload.groupId]) state.groupMessagesById[payload.groupId] = [];
+          state.groupMessagesById[payload.groupId].push(payload.message);
+          persistGroups();
+          if (state.currentView === 'groups' && state.activeGroupId === payload.groupId) {
+            renderView();
+            scrollGroupBottom();
+          }
+        })
+        .subscribe();
+    }
+
+    function openCreateGroupModal() {
+      const listEl = document.getElementById('group-member-list');
+      listEl.innerHTML = state.profilesList.length
+        ? state.profilesList.map(u => `
+            <label class="flex items-center gap-2.5 p-1.5 rounded-lg hover:bg-white/60 dark:hover:bg-zinc-900/60 cursor-pointer text-xs">
+              <input type="checkbox" value="${u.id}" class="group-member-cb rounded" />
+              <img src="${u.avatar_url || FALLBACK_AVATAR}" class="w-6 h-6 rounded-full object-cover" />
+              <span class="font-semibold">${escapeHtml(u.full_name || u.username)}</span>
+            </label>
+          `).join('')
+        : '<p class="text-xs text-slate-400">You will be the first member of this group.</p>';
+      document.getElementById('group-name-input').value = '';
+      document.getElementById('create-group-modal').classList.remove('hidden');
+      refreshIcons();
+    }
+
+    function closeCreateGroupModal() {
+      document.getElementById('create-group-modal').classList.add('hidden');
+    }
+
+    function handleCreateGroup(e) {
+      e.preventDefault();
+      const name = document.getElementById('group-name-input').value.trim();
+      if (!name) return;
+      const checked = [...document.querySelectorAll('.group-member-cb:checked')].map(el => el.value);
+      const id = 'grp-' + Date.now();
+      state.groups.unshift({ id, name, members: [state.session.user.id, ...checked] });
+      state.groupMessagesById[id] = [
+        { sender: 'System', text: `Group "${name}" created!`, time: new Date().toISOString() }
+      ];
+      state.activeGroupId = id;
+      persistGroups();
+      closeCreateGroupModal();
+      renderView();
+      showToast(`Created ${name}`);
+    }
+
+    function renderGroupsView() {
+      const activeGroup = state.groups.find(g => g.id === state.activeGroupId) || state.groups[0];
+      const msgs = activeGroup ? (state.groupMessagesById[activeGroup.id] || []) : [];
+
+      return `
+        <div class="bg-white dark:bg-zinc-900/80 border border-slate-200 dark:border-zinc-800 rounded-3xl overflow-hidden grid grid-cols-1 md:grid-cols-12 h-[80vh] min-h-[540px] shadow-sm animate-fade-in">
+          <div class="md:col-span-4 border-b md:border-b-0 md:border-r border-slate-200 dark:border-zinc-800 flex flex-col">
+            <div class="p-4 border-b border-slate-200 dark:border-zinc-800 flex items-center justify-between">
+              <h2 class="font-bold text-base kora-gradient-text">Groups</h2>
+              <button onclick="openCreateGroupModal()" class="px-3 py-1.5 rounded-xl kora-gradient text-white text-xs font-bold">+ New</button>
+            </div>
+            <div class="overflow-y-auto flex-1 divide-y divide-slate-100 dark:divide-zinc-800/60">
+              ${state.groups.map(g => `
+                <button onclick="state.activeGroupId='${g.id}'; renderView();" class="w-full flex items-center gap-3 p-3.5 text-left transition ${activeGroup?.id === g.id ? 'bg-purple-500/10' : 'hover:bg-slate-50 dark:hover:bg-zinc-800/50'}">
+                  <div class="w-10 h-10 rounded-2xl kora-gradient text-white font-bold flex items-center justify-center shrink-0">
+                    ${escapeHtml(g.name.slice(0, 2).toUpperCase())}
+                  </div>
+                  <div class="min-w-0">
+                    <p class="text-sm font-bold truncate">${escapeHtml(g.name)}</p>
+                    <p class="text-xs text-slate-500">${Math.max(1, (g.members || []).length)} members</p>
+                  </div>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="md:col-span-8 flex flex-col h-full">
+            ${activeGroup ? `
+              <div class="p-4 border-b border-slate-200 dark:border-zinc-800 flex items-center justify-between">
+                <div>
+                  <p class="text-sm font-bold">${escapeHtml(activeGroup.name)}</p>
+                  <p class="text-[11px] text-emerald-500 font-medium">Live Group Room</p>
+                </div>
+              </div>
+              <div id="group-messages-scroll" class="flex-1 overflow-y-auto p-4 space-y-3 bg-slate-50/60 dark:bg-zinc-950/40">
+                ${msgs.map(m => {
+                  const mine = m.senderId === state.session?.user?.id;
+                  return `
+                    <div class="flex flex-col ${mine ? 'items-end' : 'items-start'}">
+                      <span class="text-[10px] text-slate-400 px-1 mb-0.5">${escapeHtml(m.sender || 'Member')}</span>
+                      <div class="max-w-[80%] px-3.5 py-2.5 rounded-2xl text-sm ${mine ? 'kora-gradient text-white rounded-br-sm' : 'bg-white dark:bg-zinc-800 border border-slate-200/70 dark:border-zinc-700 rounded-bl-sm'}">
+                        ${escapeHtml(m.text)}
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+              <form onsubmit="sendGroupMessage(event)" class="p-3 border-t border-slate-200 dark:border-zinc-800 flex gap-2">
+                <input id="group-chat-input" type="text" required placeholder="Message ${escapeHtml(activeGroup.name)}..." class="flex-1 bg-slate-100 dark:bg-zinc-800 rounded-full px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500" />
+                <button type="submit" class="px-5 py-2.5 rounded-full kora-gradient text-white text-sm font-semibold">Send</button>
+              </form>
+            ` : ''}
+          </div>
+        </div>
+      `;
+    }
+
+    function scrollGroupBottom() {
+      const el = document.getElementById('group-messages-scroll');
+      if (el) el.scrollTop = el.scrollHeight;
+    }
+
+    function sendGroupMessage(e) {
+      e.preventDefault();
+      const input = document.getElementById('group-chat-input');
+      const text = (input?.value || '').trim();
+      if (!text || !state.activeGroupId) return;
+      const msg = {
+        senderId: state.session.user.id,
+        sender: state.profile?.full_name || state.profile?.username || 'You',
+        text,
+        time: new Date().toISOString()
+      };
+      if (!state.groupMessagesById[state.activeGroupId]) state.groupMessagesById[state.activeGroupId] = [];
+      state.groupMessagesById[state.activeGroupId].push(msg);
+      persistGroups();
+      state.groupChannel?.send({
+        type: 'broadcast',
+        event: 'group-msg',
+        payload: { groupId: state.activeGroupId, message: msg }
+      });
+      input.value = '';
+      renderView();
+      scrollGroupBottom();
     }
 
     // ==================== HOME FEED & DELETE POST ====================
@@ -780,7 +1082,6 @@
       const { error } = await supabaseClient.from('posts').delete().eq('id', postId).eq('user_id', state.session.user.id);
       if (error) return showToast('Could not delete post: ' + error.message, true);
 
-      // Best-effort storage cleanup if stored in 'posts' bucket
       if (post?.image_url && post.image_url.includes('/storage/v1/object/public/posts/')) {
         const path = post.image_url.split('/storage/v1/object/public/posts/')[1]?.split('?')[0];
         if (path) await supabaseClient.storage.from('posts').remove([path]);
@@ -1092,8 +1393,13 @@
 
     function createPeerConnection(peerId) {
       const pc = new RTCPeerConnection({
-        iceServers: [{ urls: 'stun:stun.l.google.com:19302' }]
+        iceServers: [
+          { urls: 'stun:stun.l.google.com:19302' },
+          { urls: 'stun:stun1.l.google.com:19302' },
+          { urls: 'stun:stun2.l.google.com:19302' }
+        ]
       });
+
       pc.onicecandidate = event => {
         if (event.candidate) {
           state.callChannel?.send({
@@ -1103,12 +1409,28 @@
           });
         }
       };
+
       pc.ontrack = event => {
         const remoteVideo = document.getElementById('remote-call-video');
-        if (remoteVideo && event.streams?.[0]) {
+        if (!remoteVideo) return;
+
+        if (event.streams && event.streams[0]) {
           remoteVideo.srcObject = event.streams[0];
+        } else {
+          if (!remoteVideo.srcObject) remoteVideo.srcObject = new MediaStream();
+          remoteVideo.srcObject.addTrack(event.track);
         }
+
+        remoteVideo.classList.remove('hidden');
+        remoteVideo.play().catch(() => {});
       };
+
+      pc.onconnectionstatechange = () => {
+        const status = document.getElementById('call-status-text');
+        if (status && pc.connectionState === 'connected') status.textContent = 'Connected';
+        if (status && pc.connectionState === 'failed') status.textContent = 'Connection failed (retry)';
+      };
+
       state.peerConnection = pc;
       return pc;
     }
@@ -1209,6 +1531,7 @@
       document.getElementById('call-audio-badge').classList.toggle('flex', isAudio);
       const localVid = document.getElementById('local-call-video');
       localVid.srcObject = state.callStream;
+      localVid.play().catch(() => {});
       refreshIcons();
     }
 
@@ -1407,7 +1730,7 @@
         <div class="max-w-xl mx-auto space-y-4 animate-fade-in">
           <h1 class="text-2xl font-extrabold tracking-tight">Notifications</h1>
           <div class="bg-white dark:bg-zinc-900/70 border border-slate-200 dark:border-zinc-800 rounded-3xl p-6 text-center text-sm text-slate-500">
-            You're all caught up! Real-time post updates, messages, and calls will notify you here.
+            You're all caught up! Real-time post updates, messages, groups, and calls will notify you here.
           </div>
         </div>
       `;
@@ -1606,3 +1929,9 @@
   </script>
 </body>
 </html>
+"""
+
+with open("index.html", "w", encoding="utf-8") as f:
+    f.write(html_content)
+
+print("Generated complete KORA Chat index.html")
