@@ -1,4 +1,4 @@
-html_content = r"""<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en" class="dark">
 <head>
   <meta charset="UTF-8" />
@@ -335,29 +335,91 @@ html_content = r"""<!DOCTYPE html>
     ];
 
     // Built-in short videos for the Pulse (short-video) tab
+    const SAMPLE_VIDEOS = [
+      'https://assets.mixkit.co/videos/preview/mixkit-waves-in-the-water-1164-large.mp4',
+      'https://assets.mixkit.co/videos/preview/mixkit-young-woman-taking-photos-in-the-city-42945-large.mp4',
+      'https://assets.mixkit.co/videos/preview/mixkit-man-dancing-under-changing-lights-1240-large.mp4',
+      'https://assets.mixkit.co/videos/preview/mixkit-tree-with-yellow-flowers-1173-large.mp4',
+      'https://assets.mixkit.co/videos/preview/mixkit-driving-down-a-country-road-at-sunset-40275-large.mp4',
+      'https://assets.mixkit.co/videos/preview/mixkit-friends-laughing-together-at-a-cafe-42934-large.mp4'
+    ];
+
+    const SAMPLE_IMAGES = [
+      'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=900&q=80',
+      'https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?auto=format&fit=crop&w=900&q=80',
+      'https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=900&q=80',
+      'https://images.unsplash.com/photo-1492691527719-9d1e07e534b4?auto=format&fit=crop&w=900&q=80',
+      'https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=900&q=80',
+      'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=900&q=80',
+      'https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=900&q=80',
+      'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=900&q=80'
+    ];
+
     const SEED_PULSE_VIDEOS = [
       {
         id: 'seed-1',
         creator: 'kora.studio',
         caption: 'Golden hour waves & chill beats 🌊✨',
-        url: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4',
+        url: SAMPLE_VIDEOS[0],
         likes: 128
       },
       {
         id: 'seed-2',
         creator: 'kampala.lens',
-        caption: 'Weekend roadtrip preview — full cut dropping soon 🚗🔥',
-        url: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4',
+        caption: 'City frames & street energy 📸🔥',
+        url: SAMPLE_VIDEOS[1],
         likes: 94
       },
       {
         id: 'seed-3',
         creator: 'pulse.creators',
-        caption: 'Quick edit test on KORA Pulse 🎬',
-        url: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerFun.mp4',
+        caption: 'Night lights & motion on KORA Pulse 🎬',
+        url: SAMPLE_VIDEOS[2],
         likes: 215
+      },
+      {
+        id: 'seed-4',
+        creator: 'nature.vault',
+        caption: 'Morning blooms in slow motion 🌸',
+        url: SAMPLE_VIDEOS[3],
+        likes: 176
       }
     ];
+
+    function buildFeedPosts(dbPosts) {
+      const creators = [
+        { username: 'amara.vibes', full_name: 'Amara K.', avatar_url: 'https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?auto=format&fit=crop&w=200&q=80' },
+        { username: 'liam.creates', full_name: 'Liam Chen', avatar_url: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=200&q=80' },
+        { username: 'elena.lens', full_name: 'Elena R.', avatar_url: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=200&q=80' },
+        { username: 'tariq.beats', full_name: 'Tariq M.', avatar_url: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=200&q=80' },
+        { username: 'zuri.studio', full_name: 'Zuri N.', avatar_url: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80' }
+      ];
+      const captions = [
+        'Late afternoon energy in the city ✨',
+        'Captured this clip on the move 🎬',
+        'Weekend vibes with the crew 🙌',
+        'Testing new angles for KORA feed 🔥',
+        'Quiet moments worth keeping 🌿',
+        'Sound on for this one 🎧'
+      ];
+      const generated = Array.from({ length: 100 }, (_, i) => {
+        const isVid = i % 3 === 0;
+        const creator = creators[i % creators.length];
+        const hoursAgo = i + 1;
+        return {
+          id: `demo-post-${i + 1}`,
+          user_id: `demo-user-${(i % creators.length) + 1}`,
+          image_url: isVid ? SAMPLE_VIDEOS[i % SAMPLE_VIDEOS.length] : SAMPLE_IMAGES[i % SAMPLE_IMAGES.length],
+          media_type: isVid ? 'video' : 'image',
+          caption: `${captions[i % captions.length]} #KORA #${i + 1}`,
+          likes_count: 15 + ((i * 19) % 340),
+          created_at: new Date(Date.now() - hoursAgo * 3600 * 1000).toISOString(),
+          isDemo: true,
+          profiles: creator
+        };
+      });
+      return [...(dbPosts || []), ...generated];
+    }
 
     const MATCH_PARTNERS = [
       { name: 'Amara K.', handle: '@amara.vibes', city: 'Nairobi, KE', interest: 'Music', img: 'https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?auto=format&fit=crop&w=700&q=80' },
@@ -393,6 +455,10 @@ html_content = r"""<!DOCTYPE html>
       groupChannel: null,
       // Pulse (short-form videos)
       pulseIndex: 0,
+      pulseMuted: true,
+      // Comments per post (persisted locally)
+      commentsByPostId: {},
+      openCommentsPostId: null,
       // Live Match state
       matchStatus: 'idle',
       matchPartner: null,
@@ -598,7 +664,8 @@ html_content = r"""<!DOCTYPE html>
         showToast('Could not load posts: ' + error.message, true);
         return;
       }
-      state.posts = data || [];
+      initCommentsState();
+      state.posts = buildFeedPosts(data || []);
       if (state.currentView === 'home' || state.currentView === 'explore' || state.currentView === 'profile' || state.currentView === 'pulse') {
         renderView();
       }
@@ -774,7 +841,13 @@ html_content = r"""<!DOCTYPE html>
           </div>
 
           <div class="relative aspect-[9/15] max-h-[72vh] w-full rounded-3xl overflow-hidden bg-black border border-zinc-800 shadow-2xl">
-            <video src="${escapeHtml(item.url)}" controls autoplay loop playsinline class="w-full h-full object-cover"></video>
+            <video src="${escapeHtml(item.url)}" controls autoplay loop playsinline ${state.pulseMuted ? 'muted' : ''}
+              onerror="this.poster='${FALLBACK_POST}';"
+              class="w-full h-full object-cover"></video>
+            <button type="button" onclick="state.pulseMuted=!state.pulseMuted; renderView();"
+              class="absolute top-3 right-3 px-3 py-1.5 rounded-full bg-black/65 text-white text-[11px] font-bold backdrop-blur">
+              ${state.pulseMuted ? 'Unmute' : 'Muted'}
+            </button>
             <div class="absolute bottom-0 inset-x-0 p-4 bg-gradient-to-t from-black/85 via-black/40 to-transparent text-white flex items-end justify-between gap-3">
               <div class="min-w-0">
                 <p class="text-sm font-bold truncate">@${escapeHtml(item.creator)}</p>
@@ -1023,12 +1096,17 @@ html_content = r"""<!DOCTYPE html>
                     <button onclick="toggleLike('${p.id}')" class="flex items-center gap-1.5 group">
                       <i data-lucide="heart" class="w-6 h-6 transition ${liked ? 'text-rose-500 fill-rose-500' : 'text-slate-700 dark:text-zinc-200 group-hover:text-rose-500'}"></i>
                     </button>
-                    <button onclick="${isOwner ? `navigate('messages')` : `startChatWith('${p.user_id}')`}" class="text-slate-700 dark:text-zinc-200 hover:text-purple-500 transition">
+                    <button onclick="toggleCommentsDrawer('${p.id}')" class="flex items-center gap-1 text-slate-700 dark:text-zinc-200 hover:text-purple-500 transition">
+                      <i data-lucide="message-circle" class="w-6 h-6"></i>
+                      <span class="text-xs font-bold">${(state.commentsByPostId[p.id] || []).length}</span>
+                    </button>
+                    <button onclick="${p.isDemo ? `showToast('Demo creator — open Messages to chat with live users')` : (isOwner ? `navigate('messages')` : `startChatWith('${p.user_id}')`)}" class="text-slate-700 dark:text-zinc-200 hover:text-purple-500 transition">
                       <i data-lucide="send" class="w-5 h-5"></i>
                     </button>
                   </div>
                   <p class="text-sm font-bold">${p.likes_count || 0} likes</p>
                   <p class="text-sm leading-relaxed"><span class="font-bold mr-1.5">${escapeHtml(prof.username || 'kora_user')}</span>${escapeHtml(p.caption || '')}</p>
+                  ${r9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8(p.id)}
                 </div>
               </article>
             `;
@@ -1104,7 +1182,7 @@ html_content = r"""<!DOCTYPE html>
         post.likes_count = (post.likes_count || 0) + 1;
       }
       renderView();
-      await supabaseClient.from('posts').update({ likes_count: post.likes_count }).eq('id', postId);
+      if (!post.isDemo) await supabaseClient.from('posts').update({ likes_count: post.likes_count }).eq('id', postId);
     }
 
     // ==================== EXPLORE ====================
@@ -1259,679 +1337,4 @@ html_content = r"""<!DOCTYPE html>
                   <input type="file" accept="image/*,video/*" class="hidden" onchange="handleChatFileChange(event)" />
                 </label>
                 <button type="button" onclick="toggleChatPicker('gif')" title="Send GIF" class="px-2.5 h-9 rounded-full bg-slate-100 dark:bg-zinc-800 text-[11px] font-extrabold shrink-0">GIF</button>
-                <button type="button" onclick="toggleChatPicker('emoji')" title="Emojis" class="w-9 h-9 rounded-full bg-slate-100 dark:bg-zinc-800 flex items-center justify-center shrink-0">
-                  <i data-lucide="smile" class="w-4 h-4"></i>
-                </button>
-                <input id="chat-input" type="text" placeholder="Message @${escapeHtml(active.username)}..." class="flex-1 min-w-0 bg-slate-100 dark:bg-zinc-800 rounded-full px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500" />
-                <button type="submit" class="px-4 py-2.5 rounded-full kora-gradient text-white text-sm font-semibold shrink-0">Send</button>
-              </form>
-            ` : '<div class="flex-1 flex items-center justify-center text-sm text-slate-400">Select a user on the left to start chatting.</div>'}
-          </div>
-        </div>
-      `;
-    }
-
-    function toggleChatPicker(type) {
-      if (type === 'emoji') {
-        state.showEmojiPicker = !state.showEmojiPicker;
-        state.showGifPicker = false;
-      } else {
-        state.showGifPicker = !state.showGifPicker;
-        state.showEmojiPicker = false;
-      }
-      renderView();
-    }
-
-    function insertChatEmoji(em) {
-      const inp = document.getElementById('chat-input');
-      if (inp) { inp.value += em; inp.focus(); }
-      state.showEmojiPicker = false;
-      renderView();
-    }
-
-    function selectGif(url) {
-      state.chatPendingFile = null;
-      state.chatPendingType = 'gif';
-      state.chatPendingPreview = url;
-      state.showGifPicker = false;
-      renderView();
-    }
-
-    function handleChatFileChange(e) {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      state.chatPendingFile = file;
-      state.chatPendingType = file.type.startsWith('video/') ? 'video' : 'image';
-      state.chatPendingPreview = URL.createObjectURL(file);
-      state.showEmojiPicker = false;
-      state.showGifPicker = false;
-      renderView();
-    }
-
-    function clearPendingChatMedia() {
-      state.chatPendingFile = null;
-      state.chatPendingType = 'text';
-      state.chatPendingPreview = '';
-      renderView();
-    }
-
-    function scrollChatBottom() {
-      const el = document.getElementById('chat-messages-scroll');
-      if (el) el.scrollTop = el.scrollHeight;
-    }
-
-    async function sendRealMessage(e) {
-      e.preventDefault();
-      const input = document.getElementById('chat-input');
-      const content = (input?.value || '').trim();
-      if (!state.activeChatUser) return;
-      if (!content && !state.chatPendingFile && !state.chatPendingPreview) return;
-
-      let mediaUrl = null;
-      let mediaType = 'text';
-
-      if (state.chatPendingFile) {
-        const ext = (state.chatPendingFile.name.split('.').pop() || 'bin').toLowerCase();
-        const filePath = `${state.session.user.id}/${Date.now()}.${ext}`;
-        const { error: upErr } = await supabaseClient.storage.from('chat-media').upload(filePath, state.chatPendingFile);
-        if (upErr) return showToast('Media upload failed: ' + upErr.message, true);
-        const { data: pub } = supabaseClient.storage.from('chat-media').getPublicUrl(filePath);
-        mediaUrl = pub.publicUrl;
-        mediaType = state.chatPendingType;
-      } else if (state.chatPendingType === 'gif' && state.chatPendingPreview) {
-        mediaUrl = state.chatPendingPreview;
-        mediaType = 'gif';
-      }
-
-      if (input) input.value = '';
-      clearPendingChatMedia();
-
-      const { error } = await supabaseClient.from('messages').insert({
-        sender_id: state.session.user.id,
-        receiver_id: state.activeChatUser.id,
-        content: content || null,
-        media_url: mediaUrl,
-        media_type: mediaType
-      });
-      if (error) showToast('Failed to send message: ' + error.message, true);
-    }
-
-    // ==================== 1-ON-1 WEBRTC AUDIO & VIDEO CALLS ====================
-    function setupCallSignaling() {
-      if (state.callChannel) supabaseClient.removeChannel(state.callChannel);
-      const uid = state.session.user.id;
-      state.callChannel = supabaseClient
-        .channel('kora-calls')
-        .on('broadcast', { event: 'call-signal' }, async ({ payload }) => {
-          if (!payload || payload.to !== uid) return;
-          if (payload.type === 'offer') {
-            state.pendingCallOffer = payload;
-            const caller = state.profilesList.find(u => u.id === payload.from) || { id: payload.from, username: payload.callerName || 'user', full_name: payload.callerName || 'User', avatar_url: FALLBACK_AVATAR };
-            state.callPeer = caller;
-            state.callType = payload.callType || 'video';
-            document.getElementById('incoming-call-title').textContent = `${payload.callType === 'audio' ? 'Audio' : 'Video'} Call`;
-            document.getElementById('incoming-call-sub').textContent = `From ${caller.full_name || caller.username}`;
-            document.getElementById('incoming-call-modal').classList.remove('hidden');
-            refreshIcons();
-          } else if (payload.type === 'answer' && state.peerConnection) {
-            await state.peerConnection.setRemoteDescription(new RTCSessionDescription(payload.sdp));
-            await flushIceQueue();
-            document.getElementById('call-status-text').textContent = 'Connected';
-          } else if (payload.type === 'ice' && payload.candidate) {
-            if (state.peerConnection && state.peerConnection.remoteDescription) {
-              await state.peerConnection.addIceCandidate(new RTCIceCandidate(payload.candidate)).catch(() => {});
-            } else {
-              state.iceQueue.push(payload.candidate);
-            }
-          } else if (payload.type === 'hangup') {
-            showToast('Call ended');
-            endCall(false);
-          }
-        })
-        .subscribe();
-    }
-
-    function createPeerConnection(peerId) {
-      const pc = new RTCPeerConnection({
-        iceServers: [
-          { urls: 'stun:stun.l.google.com:19302' },
-          { urls: 'stun:stun1.l.google.com:19302' },
-          { urls: 'stun:stun2.l.google.com:19302' }
-        ]
-      });
-
-      pc.onicecandidate = event => {
-        if (event.candidate) {
-          state.callChannel?.send({
-            type: 'broadcast',
-            event: 'call-signal',
-            payload: { type: 'ice', from: state.session.user.id, to: peerId, candidate: event.candidate }
-          });
-        }
-      };
-
-      pc.ontrack = event => {
-        const remoteVideo = document.getElementById('remote-call-video');
-        if (!remoteVideo) return;
-
-        if (event.streams && event.streams[0]) {
-          remoteVideo.srcObject = event.streams[0];
-        } else {
-          if (!remoteVideo.srcObject) remoteVideo.srcObject = new MediaStream();
-          remoteVideo.srcObject.addTrack(event.track);
-        }
-
-        remoteVideo.classList.remove('hidden');
-        remoteVideo.play().catch(() => {});
-      };
-
-      pc.onconnectionstatechange = () => {
-        const status = document.getElementById('call-status-text');
-        if (status && pc.connectionState === 'connected') status.textContent = 'Connected';
-        if (status && pc.connectionState === 'failed') status.textContent = 'Connection failed (retry)';
-      };
-
-      state.peerConnection = pc;
-      return pc;
-    }
-
-    async function flushIceQueue() {
-      if (!state.peerConnection) return;
-      while (state.iceQueue.length) {
-        const c = state.iceQueue.shift();
-        await state.peerConnection.addIceCandidate(new RTCIceCandidate(c)).catch(() => {});
-      }
-    }
-
-    async function startDirectCall(callType) {
-      const peer = state.activeChatUser;
-      if (!peer) return showToast('Select someone to call first', true);
-      state.callPeer = peer;
-      state.callType = callType;
-      state.callMuted = false;
-      state.callCamOff = callType === 'audio';
-      state.iceQueue = [];
-
-      try {
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: callType === 'video' });
-        state.callStream = stream;
-        openCallOverlay('Calling...');
-        const pc = createPeerConnection(peer.id);
-        stream.getTracks().forEach(t => pc.addTrack(t, stream));
-        const offer = await pc.createOffer();
-        await pc.setLocalDescription(offer);
-        state.callChannel?.send({
-          type: 'broadcast',
-          event: 'call-signal',
-          payload: {
-            type: 'offer',
-            from: state.session.user.id,
-            to: peer.id,
-            callerName: state.profile?.full_name || state.profile?.username,
-            callType,
-            sdp: offer
-          }
-        });
-      } catch (err) {
-        showToast('Camera/mic permission needed: ' + err.message, true);
-        endCall(false);
-      }
-    }
-
-    async function acceptIncomingCall() {
-      const offerPayload = state.pendingCallOffer;
-      document.getElementById('incoming-call-modal').classList.add('hidden');
-      if (!offerPayload) return;
-
-      try {
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: offerPayload.callType === 'video' });
-        state.callStream = stream;
-        state.callMuted = false;
-        state.callCamOff = offerPayload.callType === 'audio';
-        openCallOverlay('Connected');
-
-        const pc = createPeerConnection(offerPayload.from);
-        stream.getTracks().forEach(t => pc.addTrack(t, stream));
-        await pc.setRemoteDescription(new RTCSessionDescription(offerPayload.sdp));
-        await flushIceQueue();
-        const answer = await pc.createAnswer();
-        await pc.setLocalDescription(answer);
-        state.callChannel?.send({
-          type: 'broadcast',
-          event: 'call-signal',
-          payload: { type: 'answer', from: state.session.user.id, to: offerPayload.from, sdp: answer }
-        });
-      } catch (err) {
-        showToast('Could not accept call: ' + err.message, true);
-        endCall(true);
-      }
-    }
-
-    function declineIncomingCall() {
-      const offerPayload = state.pendingCallOffer;
-      document.getElementById('incoming-call-modal').classList.add('hidden');
-      if (offerPayload) {
-        state.callChannel?.send({
-          type: 'broadcast',
-          event: 'call-signal',
-          payload: { type: 'hangup', from: state.session.user.id, to: offerPayload.from }
-        });
-      }
-      state.pendingCallOffer = null;
-    }
-
-    function openCallOverlay(statusText) {
-      document.getElementById('active-call-modal').classList.remove('hidden');
-      document.getElementById('call-peer-name').textContent = state.callPeer?.full_name || state.callPeer?.username || 'User';
-      document.getElementById('call-status-text').textContent = statusText;
-      document.getElementById('call-peer-avatar').src = state.callPeer?.avatar_url || FALLBACK_AVATAR;
-      const isAudio = state.callType === 'audio';
-      document.getElementById('remote-call-video').classList.toggle('hidden', isAudio);
-      document.getElementById('call-audio-badge').classList.toggle('hidden', !isAudio);
-      document.getElementById('call-audio-badge').classList.toggle('flex', isAudio);
-      const localVid = document.getElementById('local-call-video');
-      localVid.srcObject = state.callStream;
-      localVid.play().catch(() => {});
-      refreshIcons();
-    }
-
-    function toggleCallMute() {
-      state.callMuted = !state.callMuted;
-      state.callStream?.getAudioTracks().forEach(t => { t.enabled = !state.callMuted; });
-      document.getElementById('call-mute-btn').textContent = state.callMuted ? 'Unmute Mic' : 'Mute Mic';
-    }
-
-    function toggleCallCamera() {
-      state.callCamOff = !state.callCamOff;
-      state.callStream?.getVideoTracks().forEach(t => { t.enabled = !state.callCamOff; });
-      document.getElementById('call-cam-btn').textContent = state.callCamOff ? 'Turn Cam On' : 'Turn Cam Off';
-    }
-
-    function endCall(notifyPeer = true) {
-      if (notifyPeer && state.callPeer) {
-        state.callChannel?.send({
-          type: 'broadcast',
-          event: 'call-signal',
-          payload: { type: 'hangup', from: state.session?.user?.id, to: state.callPeer.id }
-        });
-      }
-      if (state.peerConnection) { state.peerConnection.close(); state.peerConnection = null; }
-      if (state.callStream) { state.callStream.getTracks().forEach(t => t.stop()); state.callStream = null; }
-      state.callPeer = null;
-      state.pendingCallOffer = null;
-      state.iceQueue = [];
-      document.getElementById('active-call-modal').classList.add('hidden');
-      document.getElementById('incoming-call-modal').classList.add('hidden');
-    }
-
-    // ==================== LIVE MATCH ====================
-    function renderLiveMatchView() {
-      const interests = ['All', 'Music', 'Tech', 'Travel', 'Gaming'];
-      const regions = ['Global', 'Africa', 'Europe', 'Americas'];
-      return `
-        <div class="space-y-4 animate-fade-in">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <h1 class="text-2xl font-extrabold tracking-tight kora-gradient-text">Live Match</h1>
-              <p class="text-xs text-slate-500 dark:text-zinc-400">Random video chat with creators around the world</p>
-            </div>
-            <div class="flex flex-wrap gap-2">
-              <div class="flex items-center gap-1 bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-full p-1">
-                ${interests.map(i => `<button onclick="state.matchInterest='${i}'; renderView();" class="px-3 py-1 rounded-full text-xs font-semibold ${state.matchInterest === i ? 'kora-gradient text-white' : 'text-slate-500'}">${i}</button>`).join('')}
-              </div>
-              <select onchange="state.matchRegion=this.value" class="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-full px-3 py-1.5 text-xs font-semibold focus:outline-none">
-                ${regions.map(r => `<option ${state.matchRegion === r ? 'selected' : ''}>${r}</option>`).join('')}
-              </select>
-            </div>
-          </div>
-
-          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
-            <div class="lg:col-span-8 space-y-3">
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div class="relative aspect-[4/5] sm:aspect-square rounded-3xl overflow-hidden bg-zinc-900 border border-zinc-800 flex items-center justify-center">
-                  <div id="emoji-burst-layer" class="pointer-events-none absolute inset-0 z-20 overflow-hidden"></div>
-                  ${state.matchStatus === 'idle' ? `
-                    <div class="text-center p-6 space-y-2">
-                      <i data-lucide="video" class="w-10 h-10 mx-auto text-purple-400"></i>
-                      <p class="text-sm font-bold text-white">Ready to match?</p>
-                      <p class="text-xs text-zinc-400">Tap Start to meet someone new</p>
-                    </div>
-                  ` : state.matchStatus === 'searching' ? `
-                    <div class="relative flex flex-col items-center justify-center">
-                      <span class="w-20 h-20 rounded-full border-2 border-purple-500 animate-radar absolute"></span>
-                      <div class="w-16 h-16 rounded-full kora-gradient flex items-center justify-center text-white font-bold z-10">...</div>
-                      <p class="text-xs text-white/80 mt-6">Finding a match (${state.matchInterest})...</p>
-                    </div>
-                  ` : `
-                    <img src="${state.matchPartner.img}" class="w-full h-full object-cover" />
-                    <div class="absolute top-3 left-3 bg-black/55 backdrop-blur px-3 py-1 rounded-full text-xs text-white font-semibold flex items-center gap-1.5">
-                      <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> LIVE • ${state.matchPartner.city}
-                    </div>
-                    <div class="absolute bottom-3 left-3 right-3 flex items-center justify-between bg-black/55 backdrop-blur px-3.5 py-2 rounded-2xl text-white">
-                      <div>
-                        <p class="text-xs font-bold">${state.matchPartner.name}</p>
-                        <p class="text-[10px] text-white/75">${state.matchPartner.handle} • ${state.matchPartner.interest}</p>
-                      </div>
-                      <div class="flex gap-1.5">
-                        <button onclick="showToast('Followed ${state.matchPartner.name}!')" class="px-2.5 py-1 rounded-lg bg-purple-500 text-[10px] font-bold">Follow</button>
-                        <button onclick="showToast('Report submitted for review')" class="px-2.5 py-1 rounded-lg bg-white/15 text-[10px]">Report</button>
-                      </div>
-                    </div>
-                  `}
-                </div>
-
-                <div class="relative aspect-[4/5] sm:aspect-square rounded-3xl overflow-hidden bg-zinc-900 border border-zinc-800 flex items-center justify-center">
-                  <video id="local-video-el" autoplay muted playsinline class="w-full h-full object-cover ${state.localStream && state.camOn ? '' : 'hidden'}"></video>
-                  <img src="${state.profile?.avatar_url || FALLBACK_AVATAR}" class="w-full h-full object-cover opacity-80 ${state.localStream && state.camOn ? 'hidden' : ''}" />
-                  <div class="absolute top-3 left-3 bg-black/55 backdrop-blur px-3 py-1 rounded-full text-xs text-white font-semibold">You</div>
-                </div>
-              </div>
-
-              <div class="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-2xl p-3 flex flex-wrap items-center justify-center gap-2.5">
-                <button onclick="startOrNextMatch()" class="px-5 py-2.5 rounded-xl kora-gradient text-white text-xs font-bold shadow-md">${state.matchStatus === 'idle' ? 'Start Match' : 'Next Match'}</button>
-                <button onclick="stopMatch()" class="px-4 py-2.5 rounded-xl bg-rose-500/15 text-rose-500 text-xs font-bold">Stop</button>
-                <button onclick="toggleMic()" class="px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-zinc-800 text-xs font-semibold">${state.micOn ? 'Mic On' : 'Mic Muted'}</button>
-                <button onclick="toggleCam()" class="px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-zinc-800 text-xs font-semibold">${state.camOn ? 'Cam On' : 'Cam Off'}</button>
-              </div>
-            </div>
-
-            <div class="lg:col-span-4 bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-3xl flex flex-col h-[420px] lg:h-auto overflow-hidden">
-              <div class="p-3.5 border-b border-slate-200 dark:border-zinc-800 flex items-center justify-between">
-                <span class="text-xs font-bold">Match Chat</span>
-                <div class="flex gap-1.5">
-                  ${['🔥', '❤️', '😂', '👋'].map(em => `<button onclick="spawnEmoji('${em}')" class="hover:scale-125 transition">${em}</button>`).join('')}
-                </div>
-              </div>
-              <div class="flex-1 overflow-y-auto p-3.5 space-y-2 text-xs">
-                ${state.matchMessages.length ? state.matchMessages.map(m => `
-                  <div class="${m.from === 'me' ? 'text-right' : 'text-left'}">
-                    <span class="inline-block px-3 py-1.5 rounded-2xl ${m.from === 'me' ? 'kora-gradient text-white' : 'bg-slate-100 dark:bg-zinc-800'}">${escapeHtml(m.text)}</span>
-                  </div>
-                `).join('') : '<p class="text-slate-400 text-center pt-10">Start a match to chat live!</p>'}
-              </div>
-              <form onsubmit="sendMatchChat(event)" class="p-2.5 border-t border-slate-200 dark:border-zinc-800 flex gap-2">
-                <input id="match-chat-input" type="text" placeholder="Say hi..." class="flex-1 bg-slate-100 dark:bg-zinc-800 rounded-full px-3.5 py-2 text-xs focus:outline-none" />
-                <button type="submit" class="px-4 py-2 rounded-full kora-gradient text-white text-xs font-bold">Send</button>
-              </form>
-            </div>
-          </div>
-        </div>
-      `;
-    }
-
-    async function ensureWebcam() {
-      if (state.localStream || !navigator.mediaDevices?.getUserMedia) return;
-      try {
-        state.localStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
-        const v = document.getElementById('local-video-el');
-        if (v) v.srcObject = state.localStream;
-      } catch {}
-    }
-
-    function stopLocalWebcam() {
-      if (state.localStream) {
-        state.localStream.getTracks().forEach(t => t.stop());
-        state.localStream = null;
-      }
-    }
-
-    async function startOrNextMatch() {
-      state.matchStatus = 'searching';
-      state.matchMessages = [];
-      renderView();
-      await ensureWebcam();
-      setTimeout(() => {
-        if (state.matchStatus !== 'searching') return;
-        const pool = state.matchInterest === 'All' ? MATCH_PARTNERS : MATCH_PARTNERS.filter(p => p.interest === state.matchInterest);
-        const list = pool.length ? pool : MATCH_PARTNERS;
-        state.matchPartner = list[Math.floor(Math.random() * list.length)];
-        state.matchStatus = 'connected';
-        state.matchMessages = [{ from: 'them', text: `Hey! I'm ${state.matchPartner.name} from ${state.matchPartner.city} 👋` }];
-        renderView();
-        const v = document.getElementById('local-video-el');
-        if (v && state.localStream) v.srcObject = state.localStream;
-      }, 1200);
-    }
-
-    function stopMatch() {
-      state.matchStatus = 'idle';
-      state.matchPartner = null;
-      stopLocalWebcam();
-      renderView();
-    }
-
-    function toggleMic() { state.micOn = !state.micOn; renderView(); }
-    function toggleCam() { state.camOn = !state.camOn; renderView(); }
-
-    function sendMatchChat(e) {
-      e.preventDefault();
-      const input = document.getElementById('match-chat-input');
-      const text = input.value.trim();
-      if (!text) return;
-      state.matchMessages.push({ from: 'me', text });
-      input.value = '';
-      renderView();
-    }
-
-    function spawnEmoji(em) {
-      const layer = document.getElementById('emoji-burst-layer');
-      if (!layer) return;
-      const el = document.createElement('span');
-      el.textContent = em;
-      el.className = 'absolute bottom-12 text-3xl animate-float-up';
-      el.style.left = `${20 + Math.random() * 60}%`;
-      layer.appendChild(el);
-      setTimeout(() => el.remove(), 1300);
-    }
-
-    // ==================== NOTIFICATIONS ====================
-    function renderNotificationsView() {
-      return `
-        <div class="max-w-xl mx-auto space-y-4 animate-fade-in">
-          <h1 class="text-2xl font-extrabold tracking-tight">Notifications</h1>
-          <div class="bg-white dark:bg-zinc-900/70 border border-slate-200 dark:border-zinc-800 rounded-3xl p-6 text-center text-sm text-slate-500">
-            You're all caught up! Real-time post updates, messages, groups, and calls will notify you here.
-          </div>
-        </div>
-      `;
-    }
-
-    // ==================== PROFILE VIEW ====================
-    function renderProfileView() {
-      const prof = state.profile || {};
-      const myPosts = state.posts.filter(p => p.user_id === state.session?.user?.id);
-      return `
-        <div class="max-w-3xl mx-auto space-y-7 animate-fade-in">
-          <div class="bg-white dark:bg-zinc-900/70 border border-slate-200 dark:border-zinc-800 rounded-3xl p-6 flex flex-col sm:flex-row items-center gap-6">
-            <div class="w-24 h-24 rounded-full story-ring p-[3px] shrink-0">
-              <img src="${prof.avatar_url || FALLBACK_AVATAR}" onerror="this.src='${FALLBACK_AVATAR}'" class="w-full h-full rounded-full object-cover border-4 border-white dark:border-zinc-900" />
-            </div>
-            <div class="flex-1 text-center sm:text-left space-y-2.5">
-              <div class="flex flex-col sm:flex-row sm:items-center gap-3">
-                <div>
-                  <h1 class="text-xl font-extrabold">${escapeHtml(prof.full_name || prof.username)}</h1>
-                  <p class="text-xs text-slate-500">@${escapeHtml(prof.username)}</p>
-                </div>
-                <button onclick="openEditProfileModal()" class="sm:ml-auto px-4 py-2 rounded-xl bg-slate-100 dark:bg-zinc-800 hover:bg-slate-200 dark:hover:bg-zinc-700 text-xs font-bold transition">Edit Profile</button>
-              </div>
-              <p class="text-xs font-bold">${myPosts.length} posts</p>
-              <p class="text-sm text-slate-600 dark:text-zinc-300">${escapeHtml(prof.bio || '')}</p>
-            </div>
-          </div>
-
-          <div class="grid grid-cols-3 gap-2 sm:gap-4">
-            ${myPosts.length ? myPosts.map(p => {
-              const isVid = isVideoUrl(p.image_url, p.media_type);
-              return `
-                <div class="group relative aspect-square rounded-2xl overflow-hidden bg-zinc-800">
-                  ${isVid
-                    ? `<video src="${escapeHtml(p.image_url)}" controls preload="metadata" class="w-full h-full object-cover"></video>`
-                    : `<img src="${escapeHtml(p.image_url)}" onerror="this.src='${FALLBACK_POST}'" class="w-full h-full object-cover" />`
-                  }
-                  <button onclick="deletePost('${p.id}')" title="Delete post" class="absolute top-2 right-2 w-8 h-8 rounded-full bg-black/65 hover:bg-rose-600 text-white flex items-center justify-center transition">
-                    <i data-lucide="trash-2" class="w-4 h-4"></i>
-                  </button>
-                </div>
-              `;
-            }).join('') : '<p class="col-span-full text-center text-xs text-slate-400 py-10">You haven’t posted yet.</p>'}
-          </div>
-        </div>
-      `;
-    }
-
-    // ==================== CREATE POST MODAL ====================
-    function openCreateModal() {
-      state.createFile = null;
-      state.createMediaType = 'image';
-      document.getElementById('create-file-input').value = '';
-      document.getElementById('create-url-input').value = '';
-      document.getElementById('create-caption').value = '';
-      const img = document.getElementById('create-preview-img');
-      const vid = document.getElementById('create-preview-video');
-      vid.pause(); vid.src = ''; vid.classList.add('hidden');
-      img.src = 'https://placehold.co/800x600/18181b/a855f7?text=Select+Photo+or+Video';
-      img.classList.remove('hidden');
-      document.getElementById('create-modal').classList.remove('hidden');
-      refreshIcons();
-    }
-    function closeCreateModal() {
-      document.getElementById('create-preview-video')?.pause();
-      document.getElementById('create-modal').classList.add('hidden');
-    }
-
-    function handleCreateFileChange(e) {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      state.createFile = file;
-      const isVid = file.type.startsWith('video/');
-      state.createMediaType = isVid ? 'video' : 'image';
-      const url = URL.createObjectURL(file);
-      const img = document.getElementById('create-preview-img');
-      const vid = document.getElementById('create-preview-video');
-      if (isVid) {
-        img.classList.add('hidden');
-        vid.src = url;
-        vid.classList.remove('hidden');
-      } else {
-        vid.pause(); vid.classList.add('hidden');
-        img.src = url;
-        img.classList.remove('hidden');
-      }
-    }
-
-    function previewUrlInput(url) {
-      const trimmed = url.trim();
-      if (!trimmed) return;
-      state.createFile = null;
-      const isVid = isVideoUrl(trimmed, '');
-      state.createMediaType = isVid ? 'video' : 'image';
-      const img = document.getElementById('create-preview-img');
-      const vid = document.getElementById('create-preview-video');
-      if (isVid) {
-        img.classList.add('hidden');
-        vid.src = trimmed;
-        vid.classList.remove('hidden');
-      } else {
-        vid.pause(); vid.classList.add('hidden');
-        img.src = trimmed;
-        img.classList.remove('hidden');
-      }
-    }
-
-    async function handleCreatePost(e) {
-      e.preventDefault();
-      const btn = document.getElementById('create-submit-btn');
-      btn.disabled = true; btn.textContent = 'Publishing...';
-
-      let imageUrl = document.getElementById('create-url-input').value.trim();
-      const caption = document.getElementById('create-caption').value.trim();
-      let mediaType = state.createMediaType || (isVideoUrl(imageUrl, '') ? 'video' : 'image');
-
-      if (state.createFile) {
-        const ext = (state.createFile.name.split('.').pop() || 'bin').toLowerCase();
-        const filePath = `${state.session.user.id}/${Date.now()}.${ext}`;
-        const { error: upErr } = await supabaseClient.storage.from('posts').upload(filePath, state.createFile);
-        if (upErr) {
-          btn.disabled = false; btn.textContent = 'Publish to KORA Feed';
-          return showToast('Upload failed: ' + upErr.message, true);
-        }
-        const { data: pub } = supabaseClient.storage.from('posts').getPublicUrl(filePath);
-        imageUrl = pub.publicUrl;
-        mediaType = state.createFile.type.startsWith('video/') ? 'video' : 'image';
-      }
-
-      if (!imageUrl) {
-        btn.disabled = false; btn.textContent = 'Publish to KORA Feed';
-        return showToast('Please upload a photo/video or paste a URL.', true);
-      }
-
-      const { error } = await supabaseClient.from('posts').insert({
-        user_id: state.session.user.id,
-        image_url: imageUrl,
-        media_type: mediaType,
-        caption
-      });
-
-      btn.disabled = false; btn.textContent = 'Publish to KORA Feed';
-      if (error) return showToast('Post failed: ' + error.message, true);
-
-      closeCreateModal();
-      showToast('Post published live! 🚀');
-      await loadPosts();
-      navigate('home');
-    }
-
-    // ==================== EDIT PROFILE MODAL ====================
-    function openEditProfileModal() {
-      document.getElementById('edit-fullname').value = state.profile?.full_name || '';
-      document.getElementById('edit-avatar').value = state.profile?.avatar_url || '';
-      document.getElementById('edit-bio').value = state.profile?.bio || '';
-      document.getElementById('edit-profile-modal').classList.remove('hidden');
-      refreshIcons();
-    }
-    function closeEditProfileModal() { document.getElementById('edit-profile-modal').classList.add('hidden'); }
-
-    async function saveProfileChanges(e) {
-      e.preventDefault();
-      const updates = {
-        full_name: document.getElementById('edit-fullname').value.trim(),
-        avatar_url: document.getElementById('edit-avatar').value.trim() || state.profile.avatar_url,
-        bio: document.getElementById('edit-bio').value.trim()
-      };
-      const { error } = await supabaseClient.from('profiles').update(updates).eq('id', state.session.user.id);
-      if (error) return showToast('Update failed: ' + error.message, true);
-      await loadCurrentProfile();
-      closeEditProfileModal();
-      renderView();
-      showToast('Profile saved!');
-    }
-
-    // ==================== BOOTSTRAP ====================
-    window.addEventListener('DOMContentLoaded', async () => {
-      refreshIcons();
-      const { data: { session } } = await supabaseClient.auth.getSession();
-      if (session) {
-        await bootstrapAuthenticatedApp(session);
-      } else {
-        document.getElementById('auth-screen').classList.remove('hidden');
-        document.getElementById('app-shell').classList.add('hidden');
-      }
-
-      supabaseClient.auth.onAuthStateChange(async (_event, newSession) => {
-        if (newSession) {
-          await bootstrapAuthenticatedApp(newSession);
-        } else {
-          document.getElementById('auth-screen').classList.remove('hidden');
-          document.getElementById('app-shell').classList.add('hidden');
-        }
-      });
-    });
-  </script>
-</body>
-</html>
-"""
-
-with open("index.html", "w", encoding="utf-8") as f:
-    f.write(html_content)
-
-print("Generated complete KORA Chat index.html")
+                <button type="button" onclick="toggleChatPicker('emoji')" title="Emojis" class="
